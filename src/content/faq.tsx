@@ -57,7 +57,7 @@ function RoleTable() {
           </tr>
           <tr className="border-b border-line">
             <td className="py-1.5 pr-3 align-top whitespace-nowrap">運営</td>
-            <td className="py-1.5">一般に加えて、保護者用の招待リンクの発行、投票の作成</td>
+            <td className="py-1.5">一般に加えて、一般用の招待リンクの発行、投票の作成</td>
           </tr>
           <tr className="border-b border-line">
             <td className="py-1.5 pr-3 align-top whitespace-nowrap">指導者</td>
@@ -158,13 +158,13 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
         id: "issue-invite",
         question: "招待リンクはどうやって発行しますか?(運営・指導者・管理者)",
         answer:
-          "ヘッダーのアバターメニューから招待リンクを発行できます。保護者向けは運営・指導者・管理者、指導者向けは管理者のみ発行できます。発行したリンクを、LINEなどでメンバーに送ってください。",
+          "ヘッダーのアバターメニューから招待リンクを発行できます。一般向けは運営・指導者・管理者、指導者向けは管理者のみ発行できます。発行したリンクを、LINEなどでメンバーに送ってください。",
       },
       {
         id: "invite-multiple-use",
         question: "招待リンクは何人でも使えますか?",
         answer:
-          "有効期限内であれば、同じ種類(保護者用/指導者用)のリンクを複数人が使えます。リンクを知っている人は誰でも参加できるため、チーム外の人に転送しないでください。不要になったリンクは管理者が取り消せます。",
+          "有効期限内であれば、同じ種類(一般用/指導者用)のリンクを複数人が使えます。リンクを知っている人は誰でも参加できるため、チーム外の人に転送しないでください。不要になったリンクは管理者が取り消せます。",
       },
       {
         id: "invite-mistake",

@@ -89,7 +89,7 @@ export default function UsersPage() {
       });
       setBirthdaysByUserId(birthdayMap);
     } else {
-      // 運営は保護者用(role='一般')の招待リンクしか見えない(RLSでも絞っている)。
+      // 運営は一般用(role='一般')の招待リンクしか見えない(RLSでも絞っている)。
       const { data: inv } = await supabase.from("invites").select("*").order("created_at", { ascending: false });
       setInvites(inv ?? []);
     }
@@ -321,7 +321,7 @@ export default function UsersPage() {
   // 場合だけ2カラムにする(hasVisibleInvitesで判定)。
   //
   // 切替幅は設定画面等で使っている640pxに固定せず、このカードの内容
-  // (「保護者用/指導者用リンク」の2つのSegButtonを並べる行、URL入力欄+コピー、
+  // (「一般用/指導者用リンク」の2つのSegButtonを並べる行、URL入力欄+コピー、
   // メール入力欄+送信、の各行)が半分幅でも窮屈にならない720pxを採用する。
   const inviteSections = (
     <div className="@container">
@@ -337,7 +337,7 @@ export default function UsersPage() {
           <div className={cardClass}>
             <div className="flex gap-2">
               <SegButton onClick={() => generateInvite("一般")} disabled={generating === "一般"}>
-                保護者用リンク
+                一般用リンク
               </SegButton>
               {isAdmin && (
                 <SegButton onClick={() => generateInvite("指導者")} disabled={generating === "指導者"}>
@@ -354,7 +354,7 @@ export default function UsersPage() {
             <div className={cardClass}>
               {visibleInvites.map((inv) => (
                 <div key={inv.id} className="mb-3 last:mb-0">
-                  <div className="text-xs font-bold">{inv.role === "一般" ? "保護者用" : "指導者用"}</div>
+                  <div className="text-xs font-bold">{inv.role === "一般" ? "一般用" : "指導者用"}</div>
                   <div className="flex items-center gap-2 mt-1">
                     <input readOnly className={inputClass("text-[11px]")} value={`${origin}/invite/${inv.token}`} />
                     <button
