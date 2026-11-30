@@ -1,7 +1,5 @@
 "use client";
 
-import { PILL_NAV_BOTTOM_OFFSET, PILL_NAV_TAB_HEIGHT_PX } from "@/components/PillNavBar";
-
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -794,7 +792,15 @@ export default function AccountingDuesItemPage() {
         )}
       </div>
 
-      {editing && <div style={{ bottom: `calc(${PILL_NAV_BOTTOM_OFFSET} + ${PILL_NAV_TAB_HEIGHT_PX}px + 2px)` }} className="fixed left-4 right-4 z-30 flex gap-2 rounded-xl border border-line bg-paper p-2 shadow-lg md:bottom-4 md:left-auto md:right-6 md:w-[min(32rem,calc(100vw-3rem))]">
+      {/* 2026-11 実機QA第5弾: TabBar.tsxがposition:fixed/absoluteでコンテンツに
+          重ねる方式から、.app-shellの通常のflex子要素として実際にスペースを
+          占有する方式に変更されたため、このバーが乗っている`relative`な親
+          (AppNavのcontent wrapper)自体の下端が、以前のTabBar.tsxの裏側
+          (画面の物理的な下端)ではなくTabBarの上端と一致するようになった。
+          そのためposition:fixedではなくabsoluteにし、PILL_NAV_BOTTOM_OFFSET・
+          PILL_NAV_TAB_HEIGHT_PXを使わず、Modal.tsxのFab(通常画面)と同じ
+          0.875rem(14px)の隙間だけで足りる(Modal.tsxのコメント参照)。 */}
+      {editing && <div className="absolute left-4 right-4 z-30 flex gap-2 rounded-xl border border-line bg-paper p-2 shadow-lg bottom-3.5 md:bottom-4 md:left-auto md:right-6 md:w-[min(32rem,calc(100vw-3rem))]">
         <button type="button" disabled={saving} onClick={cancelEditing}
           className="flex-1 py-2.5 rounded-lg border border-line font-bold text-[13px]">キャンセル</button>
         <button type="button" disabled={saving} onClick={saveAll}
@@ -803,13 +809,13 @@ export default function AccountingDuesItemPage() {
         </button>
       </div>}
 
-      {/* 編集中は上記キャンセル/保存バーがTabBarの上に浮くため、通常のpb-28
-          (PageShell.tsx、TabBar分のみを想定)だけでは足りず、保存バーが
-          画面最下部のコンテンツ(削除ボタン)に被ってしまう。保存バー自身の
-          高さ(p-2のpadding 1rem + py-2.5のボタン 1.25rem + text-[13px]の
-          行高 約1rem = 約3.25rem)と、保存バーの位置計算に含まれる2pxの
-          間隔を合わせた分だけ、編集中のみ追加の余白を確保する。 */}
-      {editing && <div style={{ height: "calc(3.25rem + 2px)" }} aria-hidden />}
+      {/* 編集中は上記キャンセル/保存バーがコンテンツに重なって浮くため、通常の
+          pb-5(PageShell.tsx)だけでは足りず、保存バーが画面最下部のコンテンツ
+          (削除ボタン)に被ってしまう。保存バー自身の高さ(p-2のpadding 1rem +
+          py-2.5のボタン 1.25rem + text-[13px]の行高 約1rem = 約3.25rem)と、
+          保存バーの位置計算に含まれる0.875remの間隔を合わせた分だけ、編集中のみ
+          追加の余白を確保する。 */}
+      {editing && <div style={{ height: "calc(3.25rem + 0.875rem)" }} aria-hidden />}
 
       <SectionLabel>削除</SectionLabel>
       <div className={cardClass}>

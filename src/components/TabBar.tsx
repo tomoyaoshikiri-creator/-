@@ -6,42 +6,35 @@ import { GAME_ICONS_BY_SPORT } from "@/components/SportGameIcons";
 import type { Role } from "@/lib/database.types";
 import { BOTTOM_NAV_TABS, TAB_LABELS, tabHrefForRole, type TabKey } from "@/lib/permissions";
 import { TAB_ICONS } from "@/components/tabIcons";
-import { PillNavBar, PillNavLink, PILL_NAV_BOTTOM_OFFSET } from "@/components/PillNavBar";
+import { PillNavBar, PillNavLink } from "@/components/PillNavBar";
 
 // Phase 3: 通常画面の下部5タブをフローティング型のピル型ナビゲーションに統一した
 // (PillNavBar.tsx参照、スタッツ入力画面の専用操作バーと見た目の構成要素を共有)。
 // 常時表示のSidebar(タブレット幅以上)は廃止したため、iPhone・iPadの縦横すべてで
 // このTabBarがボトムナビとして表示される。
 //
-// 2026-11 実機QA第4弾: ホーム画面追加(standalone)時に、タブバーがホーム
+// 2026-11 実機QA第5弾: ホーム画面追加(standalone)時に、タブバーがホーム
 // インジケーター手前(約68pt)で止まり、その下に意図しない余白が生じる不具合が
-// 報告された(src/app/layout.tsxのコメント参照、過去にposition:fixedの
-// 指定方法変更含む5方式を試して解決しなかった事案)。原因を再調査した結果、
-// このTabBarだけがposition:fixedを使っており、しかもその直近の祖先である
-// .app-shell自体もposition:fixedだったため、「fixedの中にネストしたfixed」に
-// なっていたことが分かった。同じ下部固定要素でもPillNavPosition(スタッツ入力
-// 画面の専用操作バー)・Fab(Modal.tsx)はposition:absoluteで実装されており、
-// こちらには同様の余白不具合が出ていなかった。position:fixedな要素は(transform
-// 等を使っていない限り)position:absoluteな要素と同じ祖先(ここでは
-// .app-shell、position:fixedなのでabsolute子要素の包含ブロックになる)を基準に
-// 配置できるため、position:fixedをposition:absoluteに変更した
-// (配置計算式・見た目は変更していない)。
-//
-// 下端からの余白(bottom)自体の計算式は、スタッツ入力画面の専用操作バー
-// (PillNavPosition)・Fab(Modal.tsx)と共通のPILL_NAV_BOTTOM_OFFSET
-// (PillNavBar.tsx)を参照する。実機QA第1弾でTabBar.tsxだけ個別にこの式を
-// 書き換えた結果、通常5タブとスタッツ専用4タブの位置がずれる不具合が発生した
-// ため、一本化して再発を防ぐ(計算式自体の実測根拠・経緯はPillNavBar.tsxの
-// コメント参照)。
+// 報告された(src/app/layout.tsxのコメント参照)。過去にposition:fixed/absolute
+// の指定方法変更・padding拡張・portal化・manifest変更・viewport-fit撤去を
+// 試したが解決せず、実機確認でも再現し続けた。これらはいずれも「position:fixed
+// またはabsoluteで画面に重ねて浮かせる」という前提自体は変えていなかったため、
+// 今回はその前提ごと変更し、position指定を一切やめて.app-shell(display:flex;
+// flex-direction:column)の通常のflex子要素としてTabBarを配置する(AppNav.tsx側で
+// 既にscrollable contentの直後に並んでいるため、JSX上の変更は不要)。これにより
+// TabBarは他アプリのボトムナビ同様、コンテンツの下に実際にスペースを占有する形で
+// 並ぶようになり、「コンテンツに重ねて浮かせる」ための諸々(PageShellの下部
+// 余白確保・position:fixed/absolute特有のiOS standalone時の不具合)が丸ごと
+// 不要になる。見た目(角丸・枠線・左右の浮いた余白)はこのdiv自体のmargin/
+// paddingで再現し、位置決め用のposition/bottom/PILL_NAV_BOTTOM_OFFSETは
+// 使わない。Fab(Modal.tsx)の位置計算式もこの変更に合わせて更新した
+// (Modal.tsxのコメント参照)。
 export function TabBar({ role, badges = {} }: { role: Role; badges?: Partial<Record<TabKey, boolean>> }) {
   const pathname = usePathname();
   const { sport } = useSession();
 
   return (
-    <div
-      className="absolute left-3 right-3 z-20 mx-auto max-w-[480px] print:hidden"
-      style={{ bottom: PILL_NAV_BOTTOM_OFFSET }}
-    >
+    <div className="flex-shrink-0 px-3 pt-3.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] print:hidden">
       <PillNavBar>
         {BOTTOM_NAV_TABS.map((tab) => {
           const href = tabHrefForRole(role, tab);

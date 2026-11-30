@@ -25,12 +25,15 @@ export const PILL_NAV_LABEL_CLASS = "text-[9.5px] font-bold leading-none whitesp
 // 見直すこと。
 export const PILL_NAV_TAB_HEIGHT_PX = 64;
 
-// 画面下部に浮かせる位置の「下端からの余白」の共通計算式。TabBar.tsx(通常5タブ、
-// position:fixed)・このPillNavPosition(スタッツ入力画面の専用4ボタン等、
-// position:absolute)・Modal.tsxのFab(この値+ピル高さ+間隔)の3箇所が、以前は
-// それぞれ別々に同じ式を手書きしていたため、片方だけを調整すると位置がずれる
-// 不具合が発生した(2026-11 実機QA第2弾)。再発防止のため1箇所に一本化し、
-// 他はこの定数を参照する。
+// 画面下部に浮かせる位置の「下端からの余白」の共通計算式。このPillNavPosition
+// (スタッツ入力画面の専用4ボタン等、position:absolute)・Modal.tsxのFab(専用
+// 作業画面でのみ、この値+ピル高さ+間隔)が参照する。以前はTabBar.tsx(通常5
+// タブ)もposition:fixedで同じ式を使っていたが、2026-11実機QA第5弾で
+// position指定自体をやめ.app-shellの通常のflex子要素に変更したため、現在は
+// 参照していない(TabBar.tsx参照)。以前はPillNavPosition・Fabがそれぞれ別々に
+// 同じ式を手書きしていたため、片方だけを調整すると位置がずれる不具合が
+// 発生した(2026-11 実機QA第2弾)。再発防止のため1箇所に一本化し、他はこの
+// 定数を参照する。
 //
 // 2026-11 実機QA第3弾: iPhone Air・Safari通常タブでの実測(viewport 420×692、
 // 両メニューとも下端678px、つまり余白14px、env(safe-area-inset-bottom)は0px)

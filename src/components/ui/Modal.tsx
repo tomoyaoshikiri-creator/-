@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef } from "react";
 import { CONFIRM_CLOSE_MESSAGE, useNavigationGuard } from "@/lib/navigationGuard";
 import { PILL_NAV_TAB_HEIGHT_PX, PILL_NAV_BOTTOM_OFFSET } from "@/components/PillNavBar";
+import { useFocusModeState } from "@/lib/focusMode";
 
 export function Modal({
   open,
@@ -101,14 +102,19 @@ export function Fab({ onClick, label = "追加" }: { onClick: () => void; label?
   //
   // 下部5タブ(TabBar.tsx)がフローティング型のピルになった(Phase 3)ことで、従来の
   // bottom-4(16px固定)だとピルと重なって押せなくなる不具合が実機で確認された。
-  // ピル自体の高さ(PILL_NAV_TAB_HEIGHT_PX)とピルの下端オフセット
-  // (PILL_NAV_BOTTOM_OFFSET、TabBar.tsx・PillNavPositionと共通)を足し合わせ、
-  // さらに12〜16pxの間隔(0.875rem=14px)を空けた位置にFabを置く。固定pxの単純な
-  // 上移動ではなく、ピルの実際の位置・高さとの関係から導いた値であるため、将来
-  // ピルの高さやセーフエリアの扱いが変わっても追従する(2026-11 実機QA第3弾:
-  // 以前はこのbottom式をここに個別に書いており、ピル側のオフセット調整時に
-  // 追従し忘れてFabとピルがずれる不具合の原因になっていたため、共通定数を
-  // 参照する形に改めた)。
+  //
+  // 2026-11 実機QA第5弾: TabBar.tsxはposition:fixed/absoluteでコンテンツに重ねる
+  // 方式から、.app-shellの通常のflex子要素として実際にスペースを占有する方式に
+  // 変更した(standalone時にタブバーの下に余白ができる不具合の対策、TabBar.tsx
+  // 参照)。これによりFabが乗っているこの`relative`な親(AppNavのcontent
+  // wrapper)自体の下端が、通常画面(focusMode=false)ではTabBarの上端と一致する
+  // ようになったため、通常画面ではTabBarの高さ・オフセットを足し込む必要がなく
+  // なり、見た目の隙間(0.875rem=14px)だけで足りる。一方、専用作業画面
+  // (focusMode=true、現在はスタッツ入力画面のみ)の専用操作バー
+  // (PillNavPosition)は従来通りposition:absoluteでコンテンツに重ねる方式のまま
+  // のため、そちらではTabBar.tsx変更前と同じ計算式(ピル高さ+オフセット+隙間)を
+  // 維持する(PILL_NAV_BOTTOM_OFFSET・PILL_NAV_TAB_HEIGHT_PXはPillNavPositionと
+  // 共通の定数のため、計算式自体の実測根拠・経緯はPillNavBar.tsxのコメント参照)。
   //
   // 横位置も、外側のラッパーをTabBar.tsx/PillNavPositionと同じ
   // inset-x-0 + mx-auto + max-w-[480px] の中央寄せにし、その内側でright-3(ピルの
@@ -116,11 +122,14 @@ export function Fab({ onClick, label = "追加" }: { onClick: () => void; label?
   // 画面幅いっぱいに広がる700px以上(iPad縦横)でも、ピルの実際の右端(常に
   // max-w-[480px]の内側)とFabの位置が揃う(従来のright-4は画面の実際の右端を
   // 基準にしていたため、iPad幅ではピルの右端と大きくズレていた)。
+  const { focusMode } = useFocusModeState();
   return (
     <div
       className="absolute inset-x-0 mx-auto max-w-[480px]"
       style={{
-        bottom: `calc(${PILL_NAV_BOTTOM_OFFSET} + ${PILL_NAV_TAB_HEIGHT_PX}px + 0.875rem)`,
+        bottom: focusMode
+          ? `calc(${PILL_NAV_BOTTOM_OFFSET} + ${PILL_NAV_TAB_HEIGHT_PX}px + 0.875rem)`
+          : "0.875rem",
       }}
     >
       <button

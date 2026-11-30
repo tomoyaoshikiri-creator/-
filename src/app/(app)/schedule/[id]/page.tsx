@@ -95,8 +95,9 @@ export default function ScheduleDetailPage() {
 
   // 以前はuseFocusMode(true)で通常の下部5タブを非表示にしていたが、実機フィードバックに
   // より通常5タブを常時表示する方針に変更した(閲覧時・実施メニュー編集中とも同じ)。
-  // PageShellはfocusMode=false相当のpb-28(下部ピルの裏にコンテンツが隠れないための
-  // 余白)を使うため、保存・キャンセル等の操作ボタンも通常5タブと重ならない。
+  // TabBar.tsxは.app-shellの通常のflex子要素として実際にスペースを占有するため
+  // (TabBar.tsx参照)、保存・キャンセル等の操作ボタンは元から通常5タブの裏に
+  // 回り込まず重ならない。
   // ヘッダーの戻る(backHref)・ハンバーガーは元々focusModeと独立しているため無変更。
 
   const [schedule, setSchedule] = useState<Schedule | null>(null);
