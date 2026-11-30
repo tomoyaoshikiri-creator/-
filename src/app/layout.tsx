@@ -180,6 +180,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </Script>
         )}
         <TapFeedback />
+        {/* 診断専用(一時的): 画面の本当の下端(.app-shellより外側、bodyそのものの下端)に
+            置くマーカー。.app-shellのcyanの線と比べることで、.app-shellの箱が実機の
+            画面より短いかどうかを目視確認する。本番コードではない。確認後に削除すること。 */}
+        <div
+          aria-hidden
+          style={{ position: "fixed", left: 0, right: 0, bottom: 0, height: 6, background: "magenta", zIndex: 999999 }}
+        />
         {children}
       </body>
     </html>
