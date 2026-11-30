@@ -110,7 +110,15 @@ const robotoMono = Roboto_Mono({
 // viewport-fit=cover撤去(status barを不透明に戻す)の5方式を実機のピクセル解析
 // (マゼンタ等の判別可能な色での検証を含む)で確認したが、タブバーの位置は
 // いずれも変化しなかった。この約68pt帯はページ側のCSS/manifestでは制御できない、
-// ホーム画面追加(standalone)時のiOS側の予約領域として受け入れる。
+// ホーム画面追加(standalone)時のiOS側の予約領域として受け入れる…としていたが、
+// 2026-11 実機QA第4弾で、原因は「.app-shell(position:fixed)の中にネストした
+// position:fixedのTabBar」という組み合わせ自体にあるという新しい仮説が見つかった
+// (同じ下部固定要素でもposition:absoluteで実装していたPillNavPosition・Fabには
+// この不具合が出ていなかったため)。TabBar.tsxのposition:fixedをabsoluteに変更
+// する対応を入れたが、上記5方式の「position:fixed」が具体的に何を指して
+// いたか(absolute↔fixedの切替そのものを試したのか、固定方法の別の側面を
+// 試したのかが)が不明なため、本当に解決しているかは必ず実機(特にホーム画面
+// 追加時)で確認すること。再発する場合はTabBar.tsxのコメントも参照。
 // Next.jsのMetadata API(appleWebApp.capable)は標準の"mobile-web-app-capable"
 // (apple-プレフィックス無し)しか出力せず、旧来の"apple-mobile-web-app-capable"
 // (apple-プレフィックス付き)は出力しない。iOSのホーム画面追加(standalone)は
