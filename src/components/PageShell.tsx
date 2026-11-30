@@ -34,7 +34,7 @@ export function PageShell({
       <div className="print:hidden">{header}</div>
       <div
         className={`flex-1 overflow-y-auto px-4.5 pt-4 ${
-          focusMode ? "pb-5" : "pb-[calc(var(--pill-nav-bottom-offset,max(0.375rem,env(safe-area-inset-bottom)))_+_64px_+_0.875rem)]"
+          focusMode ? "pb-5" : "pb-[calc(env(safe-area-inset-bottom,0px)_+_64px_+_0.875rem)]"
         } relative min-[700px]:px-8 min-[700px]:pt-6 print:overflow-visible print:p-0`}
       >
         {children}

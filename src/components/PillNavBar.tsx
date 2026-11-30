@@ -32,23 +32,22 @@ export const PILL_NAV_TAB_HEIGHT_PX = 64;
 // 不具合が発生した(2026-11 実機QA第2弾)。再発防止のため1箇所に一本化し、
 // 他はこの定数を参照する。
 //
-// 2026-11 実機QA第3弾: iPhone Air・Safari通常タブでの実測(viewport 420×692、
-// 両メニューとも下端678px、つまり余白14px、env(safe-area-inset-bottom)は0px)
-// により、通常タブ表示での余白が0.875rem(14px)あり「高すぎる」と判断された。
-// 実測に基づき、安全マージンの固定フロアを0.375rem(6px)に縮小した。
-// env(safe-area-inset-bottom)が0の場合(Safari通常タブ)は6pxになり、0より
-// 大きい場合(ホーム画面追加のPWA/standalone表示等、ホームインジケーターの
-// 保護領域が実際に存在する場合)は、その実測値をそのまま使う(安全マージンを
-// 削ったり比率で縮めたりしない)。これにより、ホームインジケーターの保護領域
-// そのものを侵食するリスクを避けつつ、保護領域が存在しない表示では余白だけを
-// 詰める。
+// 2026-11 実機QA第6弾: 以前はCSSカスタムプロパティ(--pill-nav-bottom-offset)を
+// @media (display-mode: standalone)で上書きし、env(safe-area-inset-bottom)に
+// 0.375rem(6px)の下限を設ける方式だった。しかしホーム画面追加時、実機の
+// getComputedStyle()ではこの変数が正しく6pxに上書きされていると確認できるのに、
+// 実際の描画(ピルの下の余白)はそれよりずっと大きいままという食い違いが見つかった
+// (診断PR #288参照)。他アプリ(VICTORYS LABO)のボトムナビを調査したところ、
+// bottom:0(オフセット無し)+ padding-bottom: env(safe-area-inset-bottom)
+// (内側の余白としてセーフエリアを処理)という、カスタムプロパティもmax()も
+// 使わないシンプルな直書きだったため、同じ方式に合わせてシンプル化した。
+// カスタムプロパティ経由の後上書きという仕組み自体が、初回描画のタイミングで
+// 正しく反映されない実機不具合の原因だった可能性がある。
 // iPad横画面等、画面幅が広い場合はleft-3/right-3のままだとピルが画面幅いっぱいに
 // 伸びてしまう。max-widthを設け、かつleft/right(両方指定)+mx-auto(margin:auto)の
 // 組み合わせで、幅がmax-widthを下回る間(iPhone等)は従来通りlef-3/right-3の
 // 余白まで伸び、上回る場合(iPad横画面等)はその最大幅のまま中央に固定される。
-// standalone iPhoneのみCSSカスタムプロパティで6pxに上書きする。
-// その他の起動モード・端末では従来のsafe-area対応式を維持する。
-export const PILL_NAV_BOTTOM_OFFSET = "var(--pill-nav-bottom-offset, max(0.375rem, env(safe-area-inset-bottom)))";
+export const PILL_NAV_BOTTOM_OFFSET = "env(safe-area-inset-bottom, 0px)";
 
 export function PillNavPosition({ children }: { children: ReactNode }) {
   return (
