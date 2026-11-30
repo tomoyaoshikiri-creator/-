@@ -5,6 +5,7 @@ import { NavigationGuardProvider } from "@/lib/navigationGuard";
 import { FocusModeProvider } from "@/lib/focusMode";
 import { ToastProvider } from "@/components/ui/Toast";
 import { AppNav } from "@/components/AppNav";
+import { DiagViewportReadout } from "@/components/DiagViewportReadout";
 import { InactivityLogout } from "@/components/InactivityLogout";
 import { PushPermissionPrompt } from "@/components/PushPermissionPrompt";
 import { TeamDeletionScreen } from "@/components/TeamDeletionScreen";
@@ -103,13 +104,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="app-shell" style={themeStyle as React.CSSProperties}>
-      {/* 診断専用(一時的): .app-shell自体の下端がどこにあるかを実機で目視確認するための
-          マーカー。.app-shellがposition:fixedなので、bottom:0はこの箱自体の下端を指す
-          (真の画面下端とは限らない)。本番コードではない。確認後に削除すること。 */}
-      <div
-        aria-hidden
-        style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 6, background: "cyan", zIndex: 999998 }}
-      />
+      <DiagViewportReadout />
       <SessionProvider
         value={{
           userId: profile.id,
