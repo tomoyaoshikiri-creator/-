@@ -323,18 +323,25 @@ textarea {
 }
 
 /*
-  iPhone Air / iOS 27のSafari(ホーム画面追加のPWAだけでなく通常のSafariタブでも
-  再現)で、position:fixed; inset:0;のみ(高さを明示していない)だと.app-shellの
-  高さが実機の表示領域と合わず、画面全体が下にズレてタブバーが画面外に切れる
-  不具合が報告された。inset:0のtop/bottom由来の暗黙の高さ計算に頼らず、
-  動的ビューポート(アドレスバーの表示/非表示等)に追従するdvh単位で高さを明示する
-  (100dvh非対応の古いブラウザ向けに100vhもフォールバックとして残す)。
+  2026-11 実機QA第6弾: .app-shellはもともとposition:fixed; inset:0; height:100dvh
+  (実機の表示領域に明示的に高さを追従させる)方式だった。しかしホーム画面追加
+  (standalone)時、画面下端のタブバーの裏に意図しない余白が生じる不具合の調査で、
+  window.innerHeight・visualViewport.height・.app-shell自身の
+  getBoundingClientRect()がすべて一致していても(=JSで測定できる数値上は
+  何も間違っていない)実際の描画には余白が残ることが実機の数値計測で判明した
+  (position:fixedの指定方法・ピルの位置決め方式を何通り変えても再現し続けた)。
+  これはCSSの設定値の問題ではなく、iOS側がposition:fixedな要素をstandalone表示
+  でどう描画するかというレイヤーの話だと判断し、position:fixed自体を使わない
+  方式に変更した。html,body(本ファイル先頭、height:100%)の通常の高さ継承に
+  乗せ、position:fixedのビューポート追従やdvh単位に頼らない。
+  再発した場合はposition:fixed; inset:0; height:100dvh(このコメント追加前の版)
+  に戻すこと。ただし、その版が「画面全体が下にズレてタブバーが画面外に切れる」
+  不具合(iPhone Air / iOS 27のSafari、ホーム画面追加のPWAだけでなく通常の
+  Safariタブでも再現)の対策として入れられたものである経緯も踏まえ、戻す場合は
+  その不具合の再発有無も合わせて確認すること。
 */
 .app-shell {
-  position: fixed;
-  inset: 0;
-  height: 100vh;
-  height: 100dvh;
+  height: 100%;
   max-width: 480px;
   margin: 0 auto;
   background: var(--paper);
