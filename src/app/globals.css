@@ -209,18 +209,10 @@
 
 html,
 body {
-  height: 100%;
+  min-height: 100%;
   overscroll-behavior: none;
 }
 
-/*
-  .app-shellはposition:fixed; inset:0で画面全体を覆うが、iOS Safariでは
-  アドレスバーの表示/非表示に伴う動的ビューポート変化により、タブバー下部の
-  Home Indicator付近にごくわずかな隙間が生じることがある。その隙間からは
-  bodyの背景色が透けて見えるため、.app-shellの背景(--paper)と大きく異なる
-  色にすると帯状の見切れとして目立ってしまう。--paperに近い値にして、
-  隙間が生じても視覚的に馴染むようにする。
-*/
 body {
   background: var(--paper);
   color: var(--ink);
@@ -323,24 +315,30 @@ textarea {
 }
 
 /*
-  iPhone Air / iOS 27のSafari(ホーム画面追加のPWAだけでなく通常のSafariタブでも
-  再現)で、position:fixed; inset:0;のみ(高さを明示していない)だと.app-shellの
-  高さが実機の表示領域と合わず、画面全体が下にズレてタブバーが画面外に切れる
-  不具合が報告された。inset:0のtop/bottom由来の暗黙の高さ計算に頼らず、
-  動的ビューポート(アドレスバーの表示/非表示等)に追従するdvh単位で高さを明示する
-  (100dvh非対応の古いブラウザ向けに100vhもフォールバックとして残す)。
+  2026-11 実機QA第7弾: .app-shellは元々position:fixed; inset:0 +
+  height:100dvh(下記.app-shell--fixedの経緯コメント参照)で画面全体を固定し、
+  内部(AppNav配下のflex-1 overflow-y-auto)だけがスクロールする「アプリシェル」型
+  だった。しかしホーム画面追加(standalone)時、Home Indicator手前にページの
+  背景色が透けて見えるごくわずかな隙間が生じる実機不具合があり、position:fixed
+  の変更(absolute化・撤去)を何パターン試しても隙間が消えなかった
+  (診断PR #288でもJS計測上は高さの不一致が無いのに隙間だけ残るという矛盾が
+  確認された)。一方、同じアプリ内でも.app-shellを使わないページ(ランディング
+  ページ等、通常のドキュメントフローでスクロールするだけのページ)ではこの隙間が
+  再現しないことが実機比較で判明した。つまり原因はposition:fixed+明示的な高さで
+  画面を固定するこの箱の設計自体であり、個々のoffset値の調整では直せない。
+  そこで、内部スクロール領域が必須なスタッツ入力画面(focusMode=true、
+  GameStatsLandscape等、入れ子のoverflow-y-auto/min-h-0前提の専用レイアウト)
+  だけ従来のposition:fixed型(.app-shell--fixed)を維持し、それ以外の通常画面
+  (大多数)は.app-shell--flowへ切り替えた。ヘッダーの常時表示はposition:fixedの
+  箱に頼らず、PageShell.tsx側でヘッダーをposition:stickyにすることで実現する
+  (AppShell.tsxがfocusModeを見てこの2クラスを出し分ける)。
 */
 .app-shell {
-  position: fixed;
-  inset: 0;
-  height: 100vh;
-  height: 100dvh;
   max-width: 480px;
   margin: 0 auto;
   background: var(--paper);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
   /*
     上下(top/bottom)のSafe AreaはAppHeader/TabBarがそれぞれ自前のpaddingで
     個別に処理している(ヘッダーのグラデーション等を物理エッジまで届かせつつ、
@@ -353,6 +351,38 @@ textarea {
   */
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
+}
+
+/*
+  iPhone Air / iOS 27のSafari(ホーム画面追加のPWAだけでなく通常のSafariタブでも
+  再現)で、position:fixed; inset:0;のみ(高さを明示していない)だと高さが実機の
+  表示領域と合わず、画面全体が下にズレてタブバーが画面外に切れる不具合が
+  報告された。inset:0のtop/bottom由来の暗黙の高さ計算に頼らず、動的ビューポート
+  (アドレスバーの表示/非表示等)に追従するdvh単位で高さを明示する(100dvh非対応の
+  古いブラウザ向けに100vhもフォールバックとして残す)。
+  スタッツ入力画面(focusMode=true)はGameStatsLandscape等、内部に
+  min-h-0/overflow-y-autoの入れ子スクロール領域を前提にした専用レイアウトを
+  持つため、この固定フルスクリーン+内部スクロールの箱のままにする。
+*/
+.app-shell--fixed {
+  position: fixed;
+  inset: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/*
+  通常画面(focusMode=false、大多数のページ)用。固定の箱で覆うのをやめ、
+  ランディングページ等と同じ「普通にドキュメント全体がスクロールする」レイアウトに
+  する。min-heightなので、コンテンツが短い画面でも最低限ビューポート分の高さを
+  確保しつつ(背景色がどこまでも続く)、コンテンツが長い画面ではそのまま
+  documentごと伸びてスクロールできる。ヘッダーを上部に貼り付けておきたい場合は
+  position:fixedではなくPageShell.tsx側でposition:stickyを使う。
+*/
+.app-shell--flow {
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 /*

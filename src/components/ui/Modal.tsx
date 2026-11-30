@@ -116,9 +116,15 @@ export function Fab({ onClick, label = "追加" }: { onClick: () => void; label?
   // 画面幅いっぱいに広がる700px以上(iPad縦横)でも、ピルの実際の右端(常に
   // max-w-[480px]の内側)とFabの位置が揃う(従来のright-4は画面の実際の右端を
   // 基準にしていたため、iPad幅ではピルの右端と大きくズレていた)。
+  //
+  // 2026-11 実機QA第7弾: 以前はposition:absoluteで、position:fixedだった
+  // .app-shellを位置決めの基準にしていた。通常画面の.app-shellがposition:fixedを
+  // やめた(.app-shell--flow)ため、TabBar.tsx/PillNavPositionと同じく
+  // position:fixed(ビューポート基準)に変更し、どちらの.app-shellの型でも
+  // 画面に対して同じ位置に浮き続けるようにした。
   return (
     <div
-      className="absolute inset-x-0 mx-auto max-w-[480px]"
+      className="fixed inset-x-0 mx-auto max-w-[480px]"
       style={{
         bottom: `calc(${PILL_NAV_BOTTOM_OFFSET} + ${PILL_NAV_TAB_HEIGHT_PX}px + 0.875rem)`,
       }}
