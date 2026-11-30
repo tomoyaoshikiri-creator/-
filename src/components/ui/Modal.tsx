@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef } from "react";
 import { CONFIRM_CLOSE_MESSAGE, useNavigationGuard } from "@/lib/navigationGuard";
 import { PILL_NAV_TAB_HEIGHT_PX, PILL_NAV_BOTTOM_OFFSET } from "@/components/PillNavBar";
+import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 
 export function Modal({
   open,
@@ -26,6 +27,8 @@ export function Modal({
   // 開く直前にフォーカスしていた要素を覚えておき、閉じたときに戻す(スクリーンリーダー
   // ユーザーが元の操作位置を見失わないようにするため)。
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+
+  useBodyScrollLock(open);
 
   function handleClose() {
     if (isDirty && !window.confirm(CONFIRM_CLOSE_MESSAGE)) return;

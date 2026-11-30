@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useSession } from "@/lib/session-context";
+import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 import { GuardedLink } from "@/components/GuardedLink";
 import {
   BOTTOM_NAV_TABS,
@@ -75,6 +76,8 @@ export function NavDrawer({ open, onClose }: { open: boolean; onClose: () => voi
   const panelRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  useBodyScrollLock(open);
 
   const onCloseRef = useRef(onClose);
   useEffect(() => {
