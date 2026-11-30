@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useSession } from "@/lib/session-context";
@@ -114,7 +115,14 @@ export function NavDrawer({ open, onClose }: { open: boolean; onClose: () => voi
   const canShowUserManagement = canManageUsers(role);
   const canShowTeamSettings = canManageSettings(role);
 
-  return (
+  // 2026-11 実機QA第9弾: このNavDrawerはAppHeader(PageShell.tsxでposition:
+  // sticky; z-10の箱になった)の内側でレンダリングされている。position:sticky +
+  // z-indexの組み合わせはAppHeaderに新しいスタッキングコンテキストを作るため、
+  // 内側にあるNavDrawer自身がposition:fixed; z-40でも、そのz-40はAppHeaderの
+  // 内側でしか比較されず、AppHeaderの外(TabBar.tsx、z-20)より下に埋もれて
+  // しまう不具合が実機で見つかった。createPortalでdocument.body直下に描画し、
+  // AppHeaderのスタッキングコンテキストの外に出すことで解決する。
+  return createPortal(
     <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="メニュー">
       <div className="absolute inset-0 bg-heading/55" onClick={onClose} />
       <div
@@ -203,6 +211,7 @@ export function NavDrawer({ open, onClose }: { open: boolean; onClose: () => voi
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
