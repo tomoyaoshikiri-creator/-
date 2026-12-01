@@ -8,32 +8,42 @@ import { useEffect, useState } from "react";
 // 隙間が生じることが実機で確認された(ログイン画面の.app-shell--flow、
 // NavDrawerパネルの両方で再現)。
 //
-// 2026-11 実機QA第11弾: 最初はwindow.visualViewport.heightを
-// document.documentElement.style.setProperty()でCSSカスタムプロパティ
-// (--real-vh)に反映する方式を試したが、実機では効果が無かった。診断PR #288で
-// 見つかった「--pill-nav-bottom-offsetというCSSカスタムプロパティをJSから
-// 書き換えても、getComputedStyle()では正しい値が確認できるのに実際の描画には
-// 反映されないことがある」というのと同じ系統の、CSSカスタムプロパティ経由の
-// 更新がstandalone時に確実に再描画されないWebKitの癖に当たった可能性が高い。
-// そのため、CSSカスタムプロパティ経由ではなく、Reactのstateとして高さを
-// 保持し、各コンポーネント側でstyle={{ height: `${height}px` }}のように
-// 通常のReactの再レンダリング経由でインラインstyleに反映する方式に変更した。
+// 2026-11 実機QA第11弾: 最初はCSSカスタムプロパティ経由(--real-vh)で反映
+// したが効果が無く、次にReactのstate経由のinline styleに変えたが、それでも
+// ログイン画面で隙間が残った。診断用readoutで実測したところ、
+// window.innerHeightは正しく844pxなのに、.app-shellに設定したminHeightは
+// 497px(≒844-347px、一般的なiOSキーボードの高さとほぼ一致)になっていた。
+// つまり、画面内の入力欄にフォーカスしてソフトウェアキーボードが開いた瞬間の
+// 縮んだvisualViewport.heightを計測してしまい、キーボードが閉じた後も
+// その縮んだ値のまま更新されずに固定されてしまっていたと考えられる。
 //
-// また、起動直後の1回だけの計測だと、iOS側のセーフエリア計算がまだ安定して
-// いない値を拾ってしまう可能性も考慮し、マウント直後に加えて少し時間を
-// おいてから再計測する(resize/visualViewport resizeイベントが来ない限り
-// 値が更新されないままになるのを防ぐため)。
-const RECHECK_DELAYS_MS = [100, 500, 1500];
-
+// キーボード表示中の縮みは一時的なもので、画面の「本当の高さ」ではないため、
+// 単純に最新の計測値を使うのではなく、それまでに観測した最大値を採用する
+// (キーボードは画面を縮める方向にしか作用しないため、最大値が実際の画面の
+// 高さに最も近いと考えられる)。横向き/縦向きの切り替え(画面幅の変化)で
+// 本当に画面サイズが変わった場合だけ、最大値をリセットして計測し直す。
 export function useRealViewportHeight(): number | null {
   const [height, setHeight] = useState<number | null>(null);
 
   useEffect(() => {
+    let maxHeight = 0;
+    let lastWidth = window.innerWidth;
+
     function measure() {
-      setHeight(window.visualViewport?.height ?? window.innerHeight);
+      const currentWidth = window.innerWidth;
+      const currentHeight = window.visualViewport?.height ?? window.innerHeight;
+      if (currentWidth !== lastWidth) {
+        // 画面の向きが変わった(≒本当にサイズが変わった)ので最大値をリセットする。
+        lastWidth = currentWidth;
+        maxHeight = 0;
+      }
+      if (currentHeight > maxHeight) {
+        maxHeight = currentHeight;
+        setHeight(maxHeight);
+      }
     }
     measure();
-    const timers = RECHECK_DELAYS_MS.map((ms) => window.setTimeout(measure, ms));
+    const timers = [100, 500, 1500, 3000].map((ms) => window.setTimeout(measure, ms));
     window.addEventListener("resize", measure);
     window.visualViewport?.addEventListener("resize", measure);
     return () => {
