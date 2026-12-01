@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Cormorant, Noto_Sans_JP, Roboto_Mono } from "next/font/google";
 import Script from "next/script";
 import { TapFeedback } from "@/components/TapFeedback";
-import { RealViewportHeightSetter } from "@/components/RealViewportHeightSetter";
 import "./globals.css";
 
 // ログイン画面の白画面問題(2026-10)調査用の診断ログ。NEXT_PUBLIC_DIAG_ENABLED=1を
@@ -181,7 +180,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </Script>
         )}
         <TapFeedback />
-        <RealViewportHeightSetter />
         {children}
       </body>
     </html>

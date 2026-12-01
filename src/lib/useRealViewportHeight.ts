@@ -1,32 +1,47 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 // 2026-11 実機QA第10弾: ホーム画面追加(standalone)時、「画面1枚分ちょうどの
 // 高さ」をCSSのビューポート単位(100dvh)やposition:fixed; inset:0の暗黙の
 // 高さ計算だけに頼ると、実際の描画が真の表示領域よりわずかに短くなり、下に
 // 隙間が生じることが実機で確認された(ログイン画面の.app-shell--flow、
-// NavDrawerパネルの両方で再現)。診断では高さの不一致はJS計測上出てこない
-// (window.innerHeight等は正しい値を返す)にもかかわらず、実際の描画だけが
-// それより短くなるという、CSS側の単位計算というよりWebKitの描画タイミングに
-// 起因すると見られる食い違いだった。
+// NavDrawerパネルの両方で再現)。
 //
-// window.visualViewport(無ければwindow.innerHeight)で実測した高さを
-// documentElementのCSSカスタムプロパティ(--real-vh、px単位)として持ち、
-// CSS側はvar(--real-vh, 100dvh)のようにフォールバック付きで参照することで、
-// JS実行後は実測値を、JS実行前(初回ペイント)や非対応環境では100dvhを使う。
-export function useRealViewportHeight() {
+// 2026-11 実機QA第11弾: 最初はwindow.visualViewport.heightを
+// document.documentElement.style.setProperty()でCSSカスタムプロパティ
+// (--real-vh)に反映する方式を試したが、実機では効果が無かった。診断PR #288で
+// 見つかった「--pill-nav-bottom-offsetというCSSカスタムプロパティをJSから
+// 書き換えても、getComputedStyle()では正しい値が確認できるのに実際の描画には
+// 反映されないことがある」というのと同じ系統の、CSSカスタムプロパティ経由の
+// 更新がstandalone時に確実に再描画されないWebKitの癖に当たった可能性が高い。
+// そのため、CSSカスタムプロパティ経由ではなく、Reactのstateとして高さを
+// 保持し、各コンポーネント側でstyle={{ height: `${height}px` }}のように
+// 通常のReactの再レンダリング経由でインラインstyleに反映する方式に変更した。
+//
+// また、起動直後の1回だけの計測だと、iOS側のセーフエリア計算がまだ安定して
+// いない値を拾ってしまう可能性も考慮し、マウント直後に加えて少し時間を
+// おいてから再計測する(resize/visualViewport resizeイベントが来ない限り
+// 値が更新されないままになるのを防ぐため)。
+const RECHECK_DELAYS_MS = [100, 500, 1500];
+
+export function useRealViewportHeight(): number | null {
+  const [height, setHeight] = useState<number | null>(null);
+
   useEffect(() => {
-    function update() {
-      const height = window.visualViewport?.height ?? window.innerHeight;
-      document.documentElement.style.setProperty("--real-vh", `${height}px`);
+    function measure() {
+      setHeight(window.visualViewport?.height ?? window.innerHeight);
     }
-    update();
-    window.addEventListener("resize", update);
-    window.visualViewport?.addEventListener("resize", update);
+    measure();
+    const timers = RECHECK_DELAYS_MS.map((ms) => window.setTimeout(measure, ms));
+    window.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("resize", measure);
     return () => {
-      window.removeEventListener("resize", update);
-      window.visualViewport?.removeEventListener("resize", update);
+      timers.forEach((timer) => window.clearTimeout(timer));
+      window.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("resize", measure);
     };
   }, []);
+
+  return height;
 }

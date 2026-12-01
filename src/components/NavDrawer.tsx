@@ -6,6 +6,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useSession } from "@/lib/session-context";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
+import { useRealViewportHeight } from "@/lib/useRealViewportHeight";
 import { GuardedLink } from "@/components/GuardedLink";
 import {
   BOTTOM_NAV_TABS,
@@ -79,6 +80,7 @@ export function NavDrawer({ open, onClose }: { open: boolean; onClose: () => voi
   const [loggingOut, setLoggingOut] = useState(false);
 
   useBodyScrollLock(open);
+  const realViewportHeight = useRealViewportHeight();
 
   const onCloseRef = useRef(onClose);
   useEffect(() => {
@@ -125,12 +127,16 @@ export function NavDrawer({ open, onClose }: { open: boolean; onClose: () => voi
   // 2026-11 実機QA第10弾: inset:0(top/right/bottom/left全て0)による
   // 暗黙の高さ計算も、position:fixed; height:100dvhと同様にstandalone時は
   // 実際の表示領域より短く描画されることがあると判明した(globals.cssの
-  // .app-shell--flowのコメント参照)。bottom:0に頼らず、実測した
-  // --real-vh(無ければ100dvh)を明示的な高さとして使う。
+  // .app-shell--flowのコメント参照)。
+  // 2026-11 実機QA第11弾: 当初はCSSカスタムプロパティ(--real-vh)経由で
+  // 反映していたが、実機では効果が無かった。CSSカスタムプロパティの
+  // JSからの更新がstandalone時に確実に再描画されない可能性があるため
+  // (useRealViewportHeight.tsのコメント参照)、bottom:0に頼らず、
+  // useRealViewportHeight()で実測した高さをReactのstyle経由で直接渡す。
   return createPortal(
     <div
       className="fixed inset-x-0 top-0 z-40"
-      style={{ height: "var(--real-vh, 100dvh)" }}
+      style={{ height: realViewportHeight != null ? `${realViewportHeight}px` : "100dvh" }}
       role="dialog"
       aria-modal="true"
       aria-label="メニュー"
