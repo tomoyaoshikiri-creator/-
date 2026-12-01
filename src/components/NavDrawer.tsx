@@ -122,8 +122,19 @@ export function NavDrawer({ open, onClose }: { open: boolean; onClose: () => voi
   // 内側でしか比較されず、AppHeaderの外(TabBar.tsx、z-20)より下に埋もれて
   // しまう不具合が実機で見つかった。createPortalでdocument.body直下に描画し、
   // AppHeaderのスタッキングコンテキストの外に出すことで解決する。
+  // 2026-11 実機QA第10弾: inset:0(top/right/bottom/left全て0)による
+  // 暗黙の高さ計算も、position:fixed; height:100dvhと同様にstandalone時は
+  // 実際の表示領域より短く描画されることがあると判明した(globals.cssの
+  // .app-shell--flowのコメント参照)。bottom:0に頼らず、実測した
+  // --real-vh(無ければ100dvh)を明示的な高さとして使う。
   return createPortal(
-    <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="メニュー">
+    <div
+      className="fixed inset-x-0 top-0 z-40"
+      style={{ height: "var(--real-vh, 100dvh)" }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="メニュー"
+    >
       <div className="absolute inset-0 bg-heading/55" onClick={onClose} />
       <div
         ref={panelRef}
