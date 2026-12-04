@@ -439,6 +439,9 @@ export interface Database {
           // 終日の予定かどうか(既定false、全種別対象)。trueの予定はstart_time/end_timeを
           // 使わず(登録・編集フォーム側でnullにする)、一覧・詳細では「終日」と表示する。
           is_all_day: boolean;
+          // 自由記述のメモ欄。読める人(そのチームの全ロール)なら誰でも書き換えられる
+          // (他の項目と同じくschedules_update RLSに乗るだけで、専用の権限制御は無い)。
+          memo: string | null;
           created_by: string | null;
           created_at: string;
           updated_at: string;
@@ -462,6 +465,7 @@ export interface Database {
           fiscal_year_override?: number | null;
           requires_attendance?: boolean;
           is_all_day?: boolean;
+          memo?: string | null;
           created_by?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["schedules"]["Insert"] & { updated_at: string }>;

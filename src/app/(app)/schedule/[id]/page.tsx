@@ -310,6 +310,11 @@ export default function ScheduleDetailPage() {
                 <span className="font-bold text-ink">当番:</span> {schedule.toban}
               </div>
             )}
+            {schedule.memo && (
+              <div className="text-caption text-ink-soft mt-1 whitespace-pre-wrap">
+                <span className="font-bold text-ink">メモ:</span> {schedule.memo}
+              </div>
+            )}
             {canWriteSchedule(role) && (
               // 「予定を編集」を見出し側のEditButtonへ移動したため、ここには独立した操作
               // 「コピーして登録」のみ残る。EditButton(src/components/ui/EditButton.tsx)と
