@@ -20,6 +20,7 @@ function schedule(overrides: Partial<Schedule>): Schedule {
     end_time: null,
     place: null,
     toban: null,
+    memo: null,
     target_grade_min: null,
     game_category: null,
     venue_type: null,
