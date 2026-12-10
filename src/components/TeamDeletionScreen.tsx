@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { formatFullDateLabel } from "@/lib/format";
 import { SubmitButton } from "@/components/ui/SegButton";
 import { cardClass } from "@/components/ui/Card";
+import { useRealViewportHeight } from "@/lib/useRealViewportHeight";
 
 // (app)/layout.tsx がteams.deletion_requested_atを検知した際に、通常のタブUIの
 // 代わりに全ロール共通で表示する画面。管理者だけ「退会を取り消す」操作ができる。
@@ -18,6 +19,10 @@ export function TeamDeletionScreen({
 }) {
   const router = useRouter();
   const [restoring, setRestoring] = useState(false);
+  // 実機QA第11弾: .app-shell--flowのmin-height:100dvhだけではstandalone時に
+  // 下部へ隙間が残ることがあるため、実測した高さを直接指定する
+  // (src/lib/useRealViewportHeight.ts参照)。
+  const realViewportHeight = useRealViewportHeight();
   const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,7 +53,10 @@ export function TeamDeletionScreen({
   }
 
   return (
-    <div className="app-shell app-shell--flow">
+    <div
+      className="app-shell app-shell--flow"
+      style={realViewportHeight != null ? { minHeight: `${realViewportHeight}px` } : undefined}
+    >
       <div className="flex-1 flex flex-col justify-center px-6 py-10">
         <div className={`max-w-md mx-auto w-full ${cardClass} text-center`}>
           <div className="font-bold text-[15px] mb-2">退会手続き中です</div>
