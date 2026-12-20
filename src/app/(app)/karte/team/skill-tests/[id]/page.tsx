@@ -12,7 +12,7 @@ import { EmptyState, SectionLabel, cardClass, tableWrapperClass } from "@/compon
 import { FieldLabel, SubmitButton, inputClass } from "@/components/ui/SegButton";
 import { Modal } from "@/components/ui/Modal";
 import { Pill } from "@/components/ui/Pill";
-import { ChevronRightIcon, PencilIcon } from "@/components/icons";
+import { ChevronRightIcon } from "@/components/icons";
 import { sendPushNotification } from "@/lib/pushNotify";
 import { canViewKarte } from "@/lib/permissions";
 import { hasSkillTestAccess } from "@/lib/plan";
@@ -139,13 +139,6 @@ export default function KarteTeamSkillTestDetailPage() {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deletingTest, setDeletingTest] = useState(false);
 
-  // 検定表(各級の内容・ひとこと)の編集(指導者・管理者向け): 級ごとに個別のテキスト欄を
-  // 開いて保存する(レベル名と違い自由記述で長くなりうるため、一覧で一括編集はしない)。
-  const [editingDetailIndex, setEditingDetailIndex] = useState<number | null>(null);
-  const [detailContentDraft, setDetailContentDraft] = useState("");
-  const [detailRewardDraft, setDetailRewardDraft] = useState("");
-  const [savingDetail, setSavingDetail] = useState(false);
-
   const load = useCallback(async () => {
     setLoading(true);
     const supabase = createClient();
@@ -227,13 +220,6 @@ export default function KarteTeamSkillTestDetailPage() {
       )
     : [];
   const instructors = teamMembers.filter((m) => m.role === "指導者" || m.role === "管理者");
-  // 検定表セクション用のグループ分け。チャプター制でない旧来の検定(番号付きの段のみ)は
-  // skillTestLevelGroupsがチャプター前提のためそのままでは使えず、levels全体を1グループとして扱う。
-  const detailGroups = test
-    ? test.chapters.length > 0
-      ? skillTestLevelGroups(test.kyu_count, test.kyu_label, test.chapters)
-      : [{ label: test.name, startIndex: 0, count: levels.length }]
-    : [];
 
   function memberName(id: string) {
     return teamMembers.find((m) => m.id === id)?.name ?? "不明なメンバー";
@@ -479,38 +465,6 @@ export default function KarteTeamSkillTestDetailPage() {
     router.push("/karte/team/skill-tests");
   }
 
-  function openDetailEditor(index: number) {
-    if (!test) return;
-    const current = test.level_details[String(index)];
-    setDetailContentDraft(current?.content ?? "");
-    setDetailRewardDraft(current?.reward ?? "");
-    setEditingDetailIndex(index);
-  }
-
-  async function saveDetail() {
-    if (!test || editingDetailIndex === null) return;
-    setSavingDetail(true);
-    const supabase = createClient();
-    const nextDetails = {
-      ...test.level_details,
-      [String(editingDetailIndex)]: { content: detailContentDraft.trim(), reward: detailRewardDraft.trim() },
-    };
-    const { data, error } = await supabase
-      .from("skill_tests")
-      .update({ level_details: nextDetails })
-      .eq("id", test.id)
-      .select("*")
-      .single();
-    setSavingDetail(false);
-    if (error || !data) {
-      toast.error(`保存に失敗しました: ${error?.message ?? ""}`);
-      return;
-    }
-    setTest(data);
-    setEditingDetailIndex(null);
-    toast.success("検定表を更新しました");
-  }
-
   const pendingQueue = requests.filter((r) => r.status === "pending");
   const myRequests = requests.filter((r) => r.requested_by === userId);
 
@@ -595,54 +549,13 @@ export default function KarteTeamSkillTestDetailPage() {
             <div className="text-[11px] text-ink-soft mb-2.5">承認者となる指導者・管理者が登録されていないため、申請できません。</div>
           )}
 
-          {/* 検定表(各級の内容・ひとこと)。既定では畳んでおき、見たい人だけ開く。 */}
-          <details className="group mb-2.5">
-            <summary className="cursor-pointer font-bold text-[12.5px] text-orange-text list-none flex items-center gap-1 [&::-webkit-details-marker]:hidden">
-              検定表を見る
-              <ChevronRightIcon className="w-3 h-3 flex-shrink-0 transition-transform group-open:rotate-90" />
-            </summary>
-            <div className="mt-2 flex flex-col gap-2.5">
-              {detailGroups.map((g) => (
-                <div key={g.label} className={cardClass}>
-                  <div className="font-bold text-[13px] mb-2">{g.label}</div>
-                  <div className="flex flex-col gap-2">
-                    {Array.from({ length: g.count }, (_, i) => g.startIndex + i).map((idx) => {
-                      const detail = test.level_details[String(idx)];
-                      return (
-                        <div key={idx} className="border-t border-line pt-2 first:border-t-0 first:pt-0">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="font-bold text-[12px]">{levels[idx]}</div>
-                            {isStaff && (
-                              <button
-                                type="button"
-                                onClick={() => openDetailEditor(idx)}
-                                className="flex-none text-ink-soft"
-                                aria-label={`${levels[idx]}の内容を編集`}
-                              >
-                                <PencilIcon className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </div>
-                          {detail?.content && (
-                            <div className="text-[11.5px] text-ink whitespace-pre-wrap mt-1">{detail.content}</div>
-                          )}
-                          {detail?.reward && (
-                            <div className="text-[11px] text-ink-soft whitespace-pre-wrap mt-1">
-                              <span className="font-bold">ポイント: </span>
-                              {detail.reward}
-                            </div>
-                          )}
-                          {!detail?.content && !detail?.reward && (
-                            <div className="text-[11px] text-ink-soft mt-1">{isStaff ? "まだ内容が登録されていません" : "内容は未登録です"}</div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
+          {/* 検定表(各級の内容・ひとこと)は選手一覧とは別の専用ページで見る・編集する。 */}
+          <Link href={`/karte/team/skill-tests/${test.id}/table`}>
+            <div className={`${cardClass} mb-2.5 flex items-center justify-between cursor-pointer`}>
+              <span className="font-bold text-[12.5px]">検定表を見る</span>
+              <ChevronRightIcon className="w-3.5 h-3.5 text-ink-soft flex-shrink-0" />
             </div>
-          </details>
+          </Link>
 
           {myRequests.length > 0 && (
             <>
@@ -848,34 +761,6 @@ export default function KarteTeamSkillTestDetailPage() {
             </SubmitButton>
           </>
         )}
-      </Modal>
-
-      <Modal
-        open={editingDetailIndex !== null}
-        onClose={() => setEditingDetailIndex(null)}
-        title={editingDetailIndex !== null ? `${levels[editingDetailIndex]}の内容を編集` : "内容を編集"}
-      >
-        <FieldLabel>内容(やる練習メニュー)</FieldLabel>
-        <textarea
-          className={inputClass()}
-          rows={4}
-          value={detailContentDraft}
-          onChange={(e) => setDetailContentDraft(e.target.value)}
-          placeholder="例:右手でドリブル 50回!"
-        />
-        <div className="mt-3">
-          <FieldLabel>ポイント(合格すると・注意点など)</FieldLabel>
-          <textarea
-            className={inputClass()}
-            rows={3}
-            value={detailRewardDraft}
-            onChange={(e) => setDetailRewardDraft(e.target.value)}
-            placeholder="例:合格すると…みんなの前で発表できる!"
-          />
-        </div>
-        <SubmitButton onClick={saveDetail} disabled={savingDetail}>
-          {savingDetail ? "保存中…" : "保存する"}
-        </SubmitButton>
       </Modal>
     </PageShell>
   );
