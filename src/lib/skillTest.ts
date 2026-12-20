@@ -1,7 +1,8 @@
 // 検定(級・段制の技能検定)のランク一覧を生成する。級の数・段の数はチームが検定ごとに自由に設定できる。
 // 並び順は0始まりで、級側(数字が大きいほど下位)→段側(数字が大きいほど上位)の順に昇順。
 // kyuLabel/danLabelで「級」「段」それぞれの呼び方を検定ごとに変更できる(既定は「級」「段」)。
-export type SkillTestChapter = { name: string; kyu_count: number };
+// urlは任意で、お手本動画・写真集等そのチャプターに紐づく参考リンク。
+export type SkillTestChapter = { name: string; kyu_count: number; url?: string };
 
 // chaptersが1件以上ある場合、段は番号(初段/2段…)ではなく「スタート編」「入門編」のような
 // 名前付きチャプターのリストとして扱う。各チャプターは中の級の数(kyu_count)を個別に持ち、
@@ -38,7 +39,7 @@ export function skillTestLevelLabels(
   return defaults.map((label, idx) => levelNames[String(idx)]?.trim() || label);
 }
 
-export type SkillTestLevelGroup = { label: string; startIndex: number; count: number };
+export type SkillTestLevelGroup = { label: string; startIndex: number; count: number; url?: string };
 
 // levelsの一覧を「プレフィックスの級」「チャプター」ごとのグループに分割する。ランク選択を
 // 「チャプターを選ぶ→その中の級を選ぶ」の2段階セレクトにする際に使う(フラットな1つの
@@ -48,7 +49,7 @@ export function skillTestLevelGroups(kyuCount: number, kyuLabel: string, chapter
   if (kyuCount > 0) groups.push({ label: kyuLabel, startIndex: 0, count: kyuCount });
   let cursor = kyuCount;
   for (const chapter of chapters) {
-    if (chapter.kyu_count > 0) groups.push({ label: chapter.name, startIndex: cursor, count: chapter.kyu_count });
+    if (chapter.kyu_count > 0) groups.push({ label: chapter.name, startIndex: cursor, count: chapter.kyu_count, url: chapter.url });
     cursor += chapter.kyu_count;
   }
   return groups;

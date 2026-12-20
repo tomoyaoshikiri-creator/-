@@ -133,7 +133,7 @@ export default function KarteTeamSkillTestDetailPage() {
   // 検定自体の削除を行える。級の呼び方は常に「級」固定(kyu_count/kyu_labelはチャプター
   // 未使用の旧来検定のみが使うフォールバック用の列で、この画面からは編集させない)。
   const [editingSettings, setEditingSettings] = useState(false);
-  const [chapterDrafts, setChapterDrafts] = useState<{ name: string; kyuCount: string }[]>([]);
+  const [chapterDrafts, setChapterDrafts] = useState<{ name: string; kyuCount: string; url: string }[]>([]);
   const [levelNameDrafts, setLevelNameDrafts] = useState<string[]>([]);
   const [savingSettings, setSavingSettings] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -349,7 +349,7 @@ export default function KarteTeamSkillTestDetailPage() {
     // chaptersは後発のマイグレーションで追加した列のため、未適用の環境(マイグレーション
     // 未実行のDB)ではundefinedで返ってくることがある。その場合でもモーダルが開けるよう、
     // 既定値にフォールバックする。
-    setChapterDrafts((test.chapters ?? []).map((c) => ({ name: c.name, kyuCount: String(c.kyu_count) })));
+    setChapterDrafts((test.chapters ?? []).map((c) => ({ name: c.name, kyuCount: String(c.kyu_count), url: c.url ?? "" })));
     setLevelNameDrafts(defaultLevels.map((_, idx) => test.level_names[String(idx)] ?? ""));
     setConfirmingDelete(false);
     setEditingSettings(true);
@@ -358,7 +358,7 @@ export default function KarteTeamSkillTestDetailPage() {
   // チャプターの追加・削除・級数変更は、それより後ろの区切り(level_index)を変えるため、
   // カスタム名はいったんリセットする(チャプター名だけの変更はlevel_indexに影響しないため、
   // この関数は呼ばない)。
-  function resetDanLevelNameDrafts(chapters: { name: string; kyuCount: string }[]) {
+  function resetDanLevelNameDrafts(chapters: { name: string; kyuCount: string; url?: string }[]) {
     const newDefaults = skillTestLevelLabels(
       0,
       0,
@@ -373,7 +373,7 @@ export default function KarteTeamSkillTestDetailPage() {
 
   function addChapterDraft() {
     setChapterDrafts((prev) => {
-      const next = [...prev, { name: "", kyuCount: "10" }];
+      const next = [...prev, { name: "", kyuCount: "10", url: "" }];
       resetDanLevelNameDrafts(next);
       return next;
     });
@@ -397,6 +397,10 @@ export default function KarteTeamSkillTestDetailPage() {
       resetDanLevelNameDrafts(next);
       return next;
     });
+  }
+
+  function updateChapterUrl(idx: number, url: string) {
+    setChapterDrafts((prev) => prev.map((row, i) => (i === idx ? { ...row, url } : row)));
   }
 
   async function saveSettings() {
@@ -430,7 +434,11 @@ export default function KarteTeamSkillTestDetailPage() {
         // (これにより、まだ残っていた古い級の範囲もこの保存で消える)。
         kyu_count: 0,
         kyu_label: "級",
-        chapters: chapterDrafts.map((c) => ({ name: c.name.trim(), kyu_count: Number(c.kyuCount) })),
+        chapters: chapterDrafts.map((c) => ({
+          name: c.name.trim(),
+          kyu_count: Number(c.kyuCount),
+          url: c.url.trim() || undefined,
+        })),
         level_names: levelNames,
       })
       .eq("id", test.id)
@@ -668,30 +676,38 @@ export default function KarteTeamSkillTestDetailPage() {
                 </div>
                 <div className="flex flex-col gap-2 mb-2">
                   {chapterDrafts.map((c, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
+                    <div key={idx} className="flex flex-col gap-1 pb-2 border-b border-line last:border-b-0 last:pb-0">
+                      <div className="flex items-center gap-2">
+                        <input
+                          className={inputClass("flex-1")}
+                          value={c.name}
+                          onChange={(e) => updateChapterName(idx, e.target.value)}
+                          placeholder="例:スタート編"
+                          maxLength={20}
+                        />
+                        <input
+                          type="number"
+                          min={1}
+                          max={30}
+                          className={inputClass("!w-16 flex-none")}
+                          value={c.kyuCount}
+                          onChange={(e) => updateChapterKyuCount(idx, e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeChapterDraft(idx)}
+                          className="flex-none w-8 h-8 rounded-lg border border-line text-ink-soft font-bold"
+                          aria-label="このチャプターを削除"
+                        >
+                          ×
+                        </button>
+                      </div>
                       <input
-                        className={inputClass("flex-1")}
-                        value={c.name}
-                        onChange={(e) => updateChapterName(idx, e.target.value)}
-                        placeholder="例:スタート編"
-                        maxLength={20}
+                        className={inputClass("w-full")}
+                        value={c.url}
+                        onChange={(e) => updateChapterUrl(idx, e.target.value)}
+                        placeholder="お手本リンク(任意・動画や写真のURL)"
                       />
-                      <input
-                        type="number"
-                        min={1}
-                        max={30}
-                        className={inputClass("!w-16 flex-none")}
-                        value={c.kyuCount}
-                        onChange={(e) => updateChapterKyuCount(idx, e.target.value)}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeChapterDraft(idx)}
-                        className="flex-none w-8 h-8 rounded-lg border border-line text-ink-soft font-bold"
-                        aria-label="このチャプターを削除"
-                      >
-                        ×
-                      </button>
                     </div>
                   ))}
                 </div>

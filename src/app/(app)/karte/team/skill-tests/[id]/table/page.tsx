@@ -107,7 +107,19 @@ export default function KarteTeamSkillTestTablePage() {
         <div className="flex flex-col gap-2.5">
           {groups.map((g) => (
             <div key={g.label} className={cardClass}>
-              <div className="font-bold text-[13px] mb-2">{g.label}</div>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="font-bold text-[13px]">{g.label}</div>
+                {g.url && (
+                  <a
+                    href={g.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-none text-[11px] font-bold text-orange-text underline"
+                  >
+                    お手本を見る
+                  </a>
+                )}
+              </div>
               <div className="flex flex-col gap-2">
                 {Array.from({ length: g.count }, (_, i) => g.startIndex + i).map((idx) => {
                   const detail = test.level_details[String(idx)];
