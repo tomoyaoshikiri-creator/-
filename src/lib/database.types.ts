@@ -1333,9 +1333,13 @@ export interface Database {
           dan_label: string;
           // 段を番号(初段/2段…)ではなく名前付きチャプターのリストとして扱う場合の設定。
           // 空配列の場合は、これまで通りdan_count/dan_kyu_countによる番号付きの段になる。
-          chapters: { name: string; kyu_count: number }[];
+          // urlは任意で、お手本動画・写真集等そのチャプターに紐づく参考リンク。
+          chapters: { name: string; kyu_count: number; url?: string }[];
           // level_indexをキーにしたカスタム名(未設定/空文字の場合は自動採番のラベルにフォールバック)。
           level_names: Record<string, string>;
+          // level_indexをキーにした各級の内容(content)・ひとこと(reward。合格すると/注意点など)。
+          // 未設定のlevel_indexはキー自体が存在しない。
+          level_details: Record<string, { content: string; reward: string }>;
           created_at: string;
         };
         Insert: {
@@ -1347,8 +1351,9 @@ export interface Database {
           dan_kyu_count?: number;
           kyu_label?: string;
           dan_label?: string;
-          chapters?: { name: string; kyu_count: number }[];
+          chapters?: { name: string; kyu_count: number; url?: string }[];
           level_names?: Record<string, string>;
+          level_details?: Record<string, { content: string; reward: string }>;
         };
         Update: Partial<{
           name: string;
@@ -1357,8 +1362,9 @@ export interface Database {
           dan_kyu_count: number;
           kyu_label: string;
           dan_label: string;
-          chapters: { name: string; kyu_count: number }[];
+          chapters: { name: string; kyu_count: number; url?: string }[];
           level_names: Record<string, string>;
+          level_details: Record<string, { content: string; reward: string }>;
         }>;
         Relationships: [];
       };
