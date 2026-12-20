@@ -1336,6 +1336,9 @@ export interface Database {
           chapters: { name: string; kyu_count: number }[];
           // level_indexをキーにしたカスタム名(未設定/空文字の場合は自動採番のラベルにフォールバック)。
           level_names: Record<string, string>;
+          // level_indexをキーにした各級の内容(content)・ひとこと(reward。合格すると/注意点など)。
+          // 未設定のlevel_indexはキー自体が存在しない。
+          level_details: Record<string, { content: string; reward: string }>;
           created_at: string;
         };
         Insert: {
@@ -1349,6 +1352,7 @@ export interface Database {
           dan_label?: string;
           chapters?: { name: string; kyu_count: number }[];
           level_names?: Record<string, string>;
+          level_details?: Record<string, { content: string; reward: string }>;
         };
         Update: Partial<{
           name: string;
@@ -1359,6 +1363,7 @@ export interface Database {
           dan_label: string;
           chapters: { name: string; kyu_count: number }[];
           level_names: Record<string, string>;
+          level_details: Record<string, { content: string; reward: string }>;
         }>;
         Relationships: [];
       };
