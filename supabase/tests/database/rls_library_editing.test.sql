@@ -7,7 +7,22 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 grant usage on schema extensions to authenticated;
-grant execute on all functions in schema extensions to authenticated;
+-- schema extensionsにはpg_net/pg_cron等、supabase_adminしか権限を付与できない関数も
+-- 混在するため、「全関数」ではなくpgtap拡張自身が作った関数だけに絞って権限を付与する。
+do $$
+declare
+  r record;
+begin
+  for r in
+    select p.oid::regprocedure as sig
+    from pg_depend d
+    join pg_proc p on p.oid = d.objid and d.deptype = 'e'
+    join pg_extension e on e.oid = d.refobjid
+    where e.extname = 'pgtap'
+  loop
+    execute format('grant execute on function %s to authenticated', r.sig);
+  end loop;
+end $$;
 
 select plan(4);
 
