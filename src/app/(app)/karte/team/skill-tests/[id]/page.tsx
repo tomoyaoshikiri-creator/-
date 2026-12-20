@@ -129,6 +129,10 @@ export default function KarteTeamSkillTestDetailPage() {
   const [rejectingRequest, setRejectingRequest] = useState<SkillTestPromotionRequest | null>(null);
   const [rejectReason, setRejectReason] = useState("");
 
+  // 選手一覧の「〜へ申請中」ピルをタップした時の確認モーダル(指導者・管理者向け)。
+  // 下部の「承認待ちの申請」セクションまでスクロールしなくても、その場で承認・却下できる。
+  const [confirmingRequest, setConfirmingRequest] = useState<SkillTestPromotionRequest | null>(null);
+
   // 検定の設定編集(指導者・管理者向け): 段(チャプター)の一覧、各レベルの任意の名前、
   // 検定自体の削除を行える。級の呼び方は常に「級」固定(kyu_count/kyu_labelはチャプター
   // 未使用の旧来検定のみが使うフォールバック用の列で、この画面からは編集させない)。
@@ -506,13 +510,17 @@ export default function KarteTeamSkillTestDetailPage() {
             </div>
           ) : (
             <div className={`${tableWrapperClass} overflow-auto max-h-[65vh]`}>
+              {/* ヘッダー固定用のz-indexは、PageShellのアプリヘッダー(sticky z-10)より
+                  必ず低くする。このテーブルを包む要素はスタッキングコンテキストを作らないため、
+                  ここでz-10以上を指定するとスクロール時にアプリヘッダーより手前に
+                  描画されてしまう(実機でヘッダーと選手行が重なって見えるバグの原因になった)。 */}
               <table className="border-collapse text-[11.5px] w-full">
                 <thead>
                   <tr>
-                    <th className="sticky left-0 top-0 h-11 bg-paper z-30 text-left px-2.5 border-b border-line whitespace-nowrap">
+                    <th className="sticky left-0 top-0 h-11 bg-paper z-[3] text-left px-2.5 border-b border-line whitespace-nowrap">
                       選手
                     </th>
-                    <th className="sticky top-0 h-11 bg-paper z-20 text-left px-2.5 border-b border-line font-bold whitespace-nowrap text-ink-soft">
+                    <th className="sticky top-0 h-11 bg-paper z-[2] text-left px-2.5 border-b border-line font-bold whitespace-nowrap text-ink-soft">
                       現在のランク
                     </th>
                   </tr>
@@ -523,7 +531,7 @@ export default function KarteTeamSkillTestDetailPage() {
                     const pending = pendingRequestFor(p.id);
                     return (
                       <tr key={p.id}>
-                        <td className="sticky left-0 bg-white z-10 px-2.5 py-2 whitespace-nowrap border-b border-line last:border-b-0">
+                        <td className="sticky left-0 bg-white z-[1] px-2.5 py-2 whitespace-nowrap border-b border-line last:border-b-0">
                           <Link href={`/karte/players/${p.id}`} className="font-bold">
                             #{p.number ?? "-"} {playerFullName(p)}
                           </Link>
@@ -532,7 +540,13 @@ export default function KarteTeamSkillTestDetailPage() {
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-[12px]">{current ? current.level_label : "未設定"}</span>
                             {pending ? (
-                              <Pill tone="pending">{pending.target_level_label}へ申請中</Pill>
+                              isStaff ? (
+                                <button type="button" onClick={() => setConfirmingRequest(pending)}>
+                                  <Pill tone="pending">{pending.target_level_label}へ申請中</Pill>
+                                </button>
+                              ) : (
+                                <Pill tone="pending">{pending.target_level_label}へ申請中</Pill>
+                              )
                             ) : (
                               <button
                                 type="button"
@@ -756,6 +770,42 @@ export default function KarteTeamSkillTestDetailPage() {
               </>
             );
           })()}
+      </Modal>
+
+      <Modal open={!!confirmingRequest} onClose={() => setConfirmingRequest(null)} title="ランクを承認">
+        {confirmingRequest && (
+          <>
+            <div className="text-[12.5px] font-bold mb-1">
+              {playerName(confirmingRequest.player_id)} ・ {confirmingRequest.target_level_label}
+            </div>
+            <div className="text-[11px] text-ink-soft mb-4">申請者: {memberName(confirmingRequest.requested_by)}</div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={decidingId === confirmingRequest.id}
+                onClick={() => {
+                  setRejectingRequest(confirmingRequest);
+                  setRejectReason("");
+                  setConfirmingRequest(null);
+                }}
+                className="flex-1 py-2.5 rounded-lg font-bold text-[13px] border border-line text-ink-soft disabled:opacity-50"
+              >
+                却下
+              </button>
+              <button
+                type="button"
+                disabled={decidingId === confirmingRequest.id}
+                onClick={async () => {
+                  await handleApprove(confirmingRequest);
+                  setConfirmingRequest(null);
+                }}
+                className="flex-1 py-2.5 rounded-lg font-bold text-[13px] border border-orange text-orange-text disabled:opacity-50"
+              >
+                {decidingId === confirmingRequest.id ? "送信中…" : "承認する"}
+              </button>
+            </div>
+          </>
+        )}
       </Modal>
 
       <Modal open={!!rejectingRequest} onClose={() => setRejectingRequest(null)} title="申請を却下">
