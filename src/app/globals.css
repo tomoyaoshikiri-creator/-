@@ -431,7 +431,7 @@ textarea {
 /*
   ページを開くあいだ、画面の上に流す細い線(components/NavProgress.tsx)。
   青いヘッダーの上でも白い画面の上でも見えるよう、空色の地に白を流す。
-  ホーム画面から開いたときに時計や切り欠きに隠れないよう、Safe Areaの下に出す。
+  ヘッダーのない画面では、時計や切り欠きに隠れないようSafe Areaの下に出す。
 */
 .nav-progress {
   position: fixed;
@@ -453,6 +453,15 @@ textarea {
   width: 40%;
   background: #ffffff;
   animation: nav-progress 1s ease-in-out infinite;
+}
+/* 共通ヘッダーのある画面: ヘッダーのすぐ下。開いているメニュー(NavDrawer、z-40)よりは後ろ */
+.nav-progress--under-header {
+  position: absolute;
+  top: 100%;
+  z-index: 5;
+}
+body:has(.nav-progress--under-header) .nav-progress:not(.nav-progress--under-header) {
+  display: none;
 }
 @keyframes nav-progress {
   from {

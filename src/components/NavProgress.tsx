@@ -8,11 +8,9 @@ import { NAV_START_EVENT } from "@/lib/navProgress";
 // 進み具合ではなく「いま開いています」を知らせるだけの表示。
 const GIVE_UP_MS = 10000;
 
-export function NavProgressBar() {
-  return <div className="nav-progress" role="progressbar" aria-label="ページを開いています" />;
-}
-
-export function NavProgress() {
+// 共通ヘッダー(AppHeader)のある画面ではヘッダーのすぐ下に(underHeader)、ログイン画面など
+// ヘッダーのない画面では画面のいちばん上に出す。両方出たときに上の線を隠すのはglobals.css側。
+export function NavProgress({ underHeader = false }: { underHeader?: boolean }) {
   const here = `${usePathname()}?${useSearchParams()}`;
   // 移り始めたときにいたページ。いまのページと違えば、もう移り終わっている
   const [leaving, setLeaving] = useState<string | null>(null);
@@ -31,5 +29,12 @@ export function NavProgress() {
     return () => clearTimeout(timer);
   }, [leaving]);
 
-  return leaving === null ? null : <NavProgressBar />;
+  if (leaving === null) return null;
+  return (
+    <div
+      className={`nav-progress ${underHeader ? "nav-progress--under-header" : ""}`}
+      role="progressbar"
+      aria-label="ページを開いています"
+    />
+  );
 }
