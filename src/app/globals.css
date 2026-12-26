@@ -430,7 +430,7 @@ textarea {
 
 /*
   ページを開くあいだ、画面の上に流す細い線(components/NavProgress.tsx)。
-  青いヘッダーの上でも白い画面の上でも見えるよう、紺の地に白を流す。
+  青いヘッダーの上でも白い画面の上でも見えるよう、空色の地に白を流す。
   ホーム画面から開いたときに時計や切り欠きに隠れないよう、Safe Areaの下に出す。
 */
 .nav-progress {
@@ -442,7 +442,7 @@ textarea {
   z-index: 1000;
   overflow: hidden;
   pointer-events: none;
-  background: var(--brand-navy);
+  background: #6cc8f0;
 }
 .nav-progress::before {
   content: "";
