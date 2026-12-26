@@ -54,7 +54,7 @@ export async function POST(request: Request) {
   });
 
   const inviteUrl = `${new URL(request.url).origin}/invite/${invite.token}`;
-  const roleLabel = invite.role === "一般" ? "保護者" : "指導者";
+  const roleLabel = invite.role === "一般" ? "一般" : "指導者";
   const sent = await sendTrackedEmail(adminClient, {
     teamId,
     recipientEmail: email,

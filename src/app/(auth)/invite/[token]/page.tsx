@@ -5,7 +5,7 @@ import { AcceptInviteAsExistingUserForm } from "./AcceptInviteAsExistingUserForm
 import { cardClass } from "@/components/ui/Card";
 
 const ROLE_LABEL: Record<string, string> = {
-  一般: "保護者",
+  一般: "一般",
   指導者: "指導者",
 };
 

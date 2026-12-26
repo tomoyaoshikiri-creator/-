@@ -59,7 +59,8 @@ export type AuditAction =
   | "billing_subscription_canceled"
   | "data_export"
   | "players_bulk_imported"
-  | "poll_voter_identity_viewed";
+  | "poll_voter_identity_viewed"
+  | "member_profile_edited";
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 // 選手登録時に選べる学年(在籍中の選手のみ)。絶対値の17段階スケール
 // (0=未就学,1-6=小学1-6年,7-9=中学1-3年,10-12=高校1-3年,13-16=大学1-4年、
@@ -335,6 +336,8 @@ export interface Database {
           role: Role;
           status: UserStatus;
           email: string | null;
+          // 月日のみ使う(年はダミー)。選手のbirthdayと同じ扱い。
+          birthday: string | null;
           created_at: string;
           agreed_terms_version: string | null;
           agreed_terms_at: string | null;
@@ -346,6 +349,7 @@ export interface Database {
           role?: Role;
           status?: UserStatus;
           email?: string | null;
+          birthday?: string | null;
           created_at?: string;
           agreed_terms_version?: string | null;
           agreed_terms_at?: string | null;
@@ -354,6 +358,7 @@ export interface Database {
           name: string;
           role: Role;
           status: UserStatus;
+          birthday: string | null;
         }>;
         Relationships: [];
       };
@@ -434,6 +439,9 @@ export interface Database {
           // 終日の予定かどうか(既定false、全種別対象)。trueの予定はstart_time/end_timeを
           // 使わず(登録・編集フォーム側でnullにする)、一覧・詳細では「終日」と表示する。
           is_all_day: boolean;
+          // 自由記述のメモ欄。読める人(そのチームの全ロール)なら誰でも書き換えられる
+          // (他の項目と同じくschedules_update RLSに乗るだけで、専用の権限制御は無い)。
+          memo: string | null;
           created_by: string | null;
           created_at: string;
           updated_at: string;
@@ -457,6 +465,7 @@ export interface Database {
           fiscal_year_override?: number | null;
           requires_attendance?: boolean;
           is_all_day?: boolean;
+          memo?: string | null;
           created_by?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["schedules"]["Insert"] & { updated_at: string }>;
@@ -1324,9 +1333,13 @@ export interface Database {
           dan_label: string;
           // 段を番号(初段/2段…)ではなく名前付きチャプターのリストとして扱う場合の設定。
           // 空配列の場合は、これまで通りdan_count/dan_kyu_countによる番号付きの段になる。
-          chapters: { name: string; kyu_count: number }[];
+          // urlは任意で、お手本動画・写真集等そのチャプターに紐づく参考リンク。
+          chapters: { name: string; kyu_count: number; url?: string }[];
           // level_indexをキーにしたカスタム名(未設定/空文字の場合は自動採番のラベルにフォールバック)。
           level_names: Record<string, string>;
+          // level_indexをキーにした各級の内容(content)・ひとこと(reward。合格すると/注意点など)。
+          // 未設定のlevel_indexはキー自体が存在しない。
+          level_details: Record<string, { content: string; reward: string }>;
           created_at: string;
         };
         Insert: {
@@ -1338,8 +1351,9 @@ export interface Database {
           dan_kyu_count?: number;
           kyu_label?: string;
           dan_label?: string;
-          chapters?: { name: string; kyu_count: number }[];
+          chapters?: { name: string; kyu_count: number; url?: string }[];
           level_names?: Record<string, string>;
+          level_details?: Record<string, { content: string; reward: string }>;
         };
         Update: Partial<{
           name: string;
@@ -1348,8 +1362,9 @@ export interface Database {
           dan_kyu_count: number;
           kyu_label: string;
           dan_label: string;
-          chapters: { name: string; kyu_count: number }[];
+          chapters: { name: string; kyu_count: number; url?: string }[];
           level_names: Record<string, string>;
+          level_details: Record<string, { content: string; reward: string }>;
         }>;
         Relationships: [];
       };
@@ -2281,6 +2296,15 @@ export interface Database {
         Args: { target_user_id: string; new_role?: Role | null; new_status?: UserStatus | null };
         Returns: void;
       };
+      admin_update_member_profile: {
+        Args: {
+          target_user_id: string;
+          new_name?: string | null;
+          new_birthday?: string | null;
+          clear_birthday?: boolean;
+        };
+        Returns: void;
+      };
       remove_team_member: {
         Args: { target_user_id: string };
         Returns: void;
@@ -2369,6 +2393,10 @@ export interface Database {
           created_at: string;
           last_active_at: string | null;
         }[];
+      };
+      list_team_member_birthdays: {
+        Args: Record<string, never>;
+        Returns: { id: string; name: string; birthday: string | null }[];
       };
       list_roster_players: {
         Args: Record<string, never>;

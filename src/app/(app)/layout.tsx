@@ -4,6 +4,7 @@ import { SessionProvider, type SessionInfo } from "@/lib/session-context";
 import { NavigationGuardProvider } from "@/lib/navigationGuard";
 import { FocusModeProvider } from "@/lib/focusMode";
 import { ToastProvider } from "@/components/ui/Toast";
+import { AppShell } from "@/components/AppShell";
 import { AppNav } from "@/components/AppNav";
 import { InactivityLogout } from "@/components/InactivityLogout";
 import { PushPermissionPrompt } from "@/components/PushPermissionPrompt";
@@ -102,33 +103,33 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const themeStyle = { ...teamThemeStyle(themeInput), ...headerThemeStyle(themeInput) };
 
   return (
-    <div className="app-shell" style={themeStyle as React.CSSProperties}>
-      <SessionProvider
-        value={{
-          userId: profile.id,
-          teamId: bootstrap.team_id!,
-          teamName: team?.name ?? "",
-          teamLogoUrl: teamLogoUrl(supabase, team?.logo_path),
-          name: profile.name,
-          role,
-          hasMultipleTeams: (memberships ?? []).length > 1,
-          plan: team?.plan ?? "お試し",
-          sport: team?.sport ?? "ミニバスケットボール",
-          category: team?.category ?? "小学生",
-          teamGoal: team?.team_goal ?? null,
-          requireUnlinkedGuardianAttendance: team?.require_unlinked_guardian_attendance ?? true,
-        }}
-      >
-        <ToastProvider>
-          <NavigationGuardProvider>
-            <FocusModeProvider>
+    <FocusModeProvider>
+      <AppShell style={themeStyle as React.CSSProperties}>
+        <SessionProvider
+          value={{
+            userId: profile.id,
+            teamId: bootstrap.team_id!,
+            teamName: team?.name ?? "",
+            teamLogoUrl: teamLogoUrl(supabase, team?.logo_path),
+            name: profile.name,
+            role,
+            hasMultipleTeams: (memberships ?? []).length > 1,
+            plan: team?.plan ?? "お試し",
+            sport: team?.sport ?? "ミニバスケットボール",
+            category: team?.category ?? "小学生",
+            teamGoal: team?.team_goal ?? null,
+            requireUnlinkedGuardianAttendance: team?.require_unlinked_guardian_attendance ?? true,
+          }}
+        >
+          <ToastProvider>
+            <NavigationGuardProvider>
               <InactivityLogout />
               <PushPermissionPrompt />
               <AppNav role={role}>{children}</AppNav>
-            </FocusModeProvider>
-          </NavigationGuardProvider>
-        </ToastProvider>
-      </SessionProvider>
-    </div>
+            </NavigationGuardProvider>
+          </ToastProvider>
+        </SessionProvider>
+      </AppShell>
+    </FocusModeProvider>
   );
 }

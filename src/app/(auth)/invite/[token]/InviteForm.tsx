@@ -50,8 +50,11 @@ export function InviteForm({
         <div className="text-[12.5px] text-ink-soft mb-1">
           {email} 宛に確認コードを送信しました。メールに記載の確認コードを入力してください。
         </div>
-        <div className="text-[11px] text-ink-soft mb-4">
+        <div className="text-[11px] text-ink-soft mb-1">
           メールが届かない場合は、迷惑メールフォルダもご確認ください。
+        </div>
+        <div className="text-[11px] text-ink-soft mb-4">
+          2時間以内に確認を完了しない場合、この登録は無効になります。その場合はお手数ですが最初からやり直してください。
         </div>
 
         <form action={verifyFormAction}>

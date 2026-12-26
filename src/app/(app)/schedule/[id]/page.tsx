@@ -310,6 +310,11 @@ export default function ScheduleDetailPage() {
                 <span className="font-bold text-ink">当番:</span> {schedule.toban}
               </div>
             )}
+            {schedule.memo && (
+              <div className="text-caption text-ink-soft mt-1 whitespace-pre-wrap">
+                <span className="font-bold text-ink">メモ:</span> {schedule.memo}
+              </div>
+            )}
             {canWriteSchedule(role) && (
               // 「予定を編集」を見出し側のEditButtonへ移動したため、ここには独立した操作
               // 「コピーして登録」のみ残る。EditButton(src/components/ui/EditButton.tsx)と
@@ -349,10 +354,12 @@ export default function ScheduleDetailPage() {
                 open={copyOpen}
                 onClose={() => setCopyOpen(false)}
                 copySource={schedule}
-                onCreated={() => {
+                onCreated={(dates) => {
                   setCopyOpen(false);
                   toast.success("予定をコピーして登録しました");
-                  router.push("/schedule");
+                  // 登録した予定の月に戻れるよう、常に当日ではなくその日付を
+                  // カレンダー表示の初期表示日として渡す(CalendarView参照)。
+                  router.push(`/schedule?focus=${dates[0]}`);
                 }}
               />
             </>

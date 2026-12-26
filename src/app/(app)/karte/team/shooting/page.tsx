@@ -11,6 +11,7 @@ import { EmptyState, SectionLabel, cardClass } from "@/components/ui/Card";
 import { Fab } from "@/components/ui/Modal";
 import { FieldLabel, SubmitButton, inputClass } from "@/components/ui/SegButton";
 import { InlineSelect } from "@/components/ui/InlineSelect";
+import { ChevronRightIcon } from "@/components/icons";
 import { canRecordShootingDrill } from "@/lib/permissions";
 import { hasShootingDrillAccess } from "@/lib/plan";
 import { SHOOTING_DRILL_TARGET_OPTIONS, formatShootingDrillTime, totalPointsFromCounts } from "@/lib/shootingDrill";
@@ -211,15 +212,19 @@ export default function ShootingDrillListPage() {
           ) : (
             <div className={`${cardClass} max-h-[50vh] overflow-y-auto`}>
               {groupedRecords.map((group, groupIndex) => (
-                <div key={group.playerId}>
+                // 「すべて」表示時はdetails/summaryで選手ごとに開閉できるようにする
+                // (名前をタップするまで記録を畳んでおく)。1人に絞り込んでいる場合は
+                // 元々1グループしか無く開閉の意味が無いため、openを固定して常時展開する。
+                <details
+                  key={group.playerId}
+                  open={playerFilter !== "all" ? true : undefined}
+                  className={`group ${playerFilter === "all" && groupIndex > 0 ? "mt-1.5" : ""}`}
+                >
                   {playerFilter === "all" && (
-                    <div
-                      className={`-mx-4 px-4 py-1.5 bg-paper border-b border-line font-bold text-[12.5px] text-ink ${
-                        groupIndex > 0 ? "mt-1.5" : ""
-                      }`}
-                    >
+                    <summary className="-mx-4 px-4 py-1.5 bg-paper border-b border-line font-bold text-[12.5px] text-ink cursor-pointer list-none flex items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
                       {playerName(group.playerId)}
-                    </div>
+                      <ChevronRightIcon className="w-4 h-4 text-ink-soft flex-shrink-0 rotate-90 transition-transform group-open:-rotate-90" />
+                    </summary>
                   )}
                   {group.records.map((r) => {
                     const expanded = expandedId === r.id;
@@ -329,7 +334,7 @@ export default function ShootingDrillListPage() {
                       </div>
                     );
                   })}
-                </div>
+                </details>
               ))}
             </div>
           )}

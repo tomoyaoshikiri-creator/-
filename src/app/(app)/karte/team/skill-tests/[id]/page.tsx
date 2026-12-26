@@ -12,6 +12,7 @@ import { EmptyState, SectionLabel, cardClass, tableWrapperClass } from "@/compon
 import { FieldLabel, SubmitButton, inputClass } from "@/components/ui/SegButton";
 import { Modal } from "@/components/ui/Modal";
 import { Pill } from "@/components/ui/Pill";
+import { ChevronRightIcon } from "@/components/icons";
 import { sendPushNotification } from "@/lib/pushNotify";
 import { canViewKarte } from "@/lib/permissions";
 import { hasSkillTestAccess } from "@/lib/plan";
@@ -128,11 +129,15 @@ export default function KarteTeamSkillTestDetailPage() {
   const [rejectingRequest, setRejectingRequest] = useState<SkillTestPromotionRequest | null>(null);
   const [rejectReason, setRejectReason] = useState("");
 
+  // 選手一覧の「〜へ申請中」ピルをタップした時の確認モーダル(指導者・管理者向け)。
+  // 下部の「承認待ちの申請」セクションまでスクロールしなくても、その場で承認・却下できる。
+  const [confirmingRequest, setConfirmingRequest] = useState<SkillTestPromotionRequest | null>(null);
+
   // 検定の設定編集(指導者・管理者向け): 段(チャプター)の一覧、各レベルの任意の名前、
   // 検定自体の削除を行える。級の呼び方は常に「級」固定(kyu_count/kyu_labelはチャプター
   // 未使用の旧来検定のみが使うフォールバック用の列で、この画面からは編集させない)。
   const [editingSettings, setEditingSettings] = useState(false);
-  const [chapterDrafts, setChapterDrafts] = useState<{ name: string; kyuCount: string }[]>([]);
+  const [chapterDrafts, setChapterDrafts] = useState<{ name: string; kyuCount: string; url: string }[]>([]);
   const [levelNameDrafts, setLevelNameDrafts] = useState<string[]>([]);
   const [savingSettings, setSavingSettings] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -348,7 +353,7 @@ export default function KarteTeamSkillTestDetailPage() {
     // chaptersは後発のマイグレーションで追加した列のため、未適用の環境(マイグレーション
     // 未実行のDB)ではundefinedで返ってくることがある。その場合でもモーダルが開けるよう、
     // 既定値にフォールバックする。
-    setChapterDrafts((test.chapters ?? []).map((c) => ({ name: c.name, kyuCount: String(c.kyu_count) })));
+    setChapterDrafts((test.chapters ?? []).map((c) => ({ name: c.name, kyuCount: String(c.kyu_count), url: c.url ?? "" })));
     setLevelNameDrafts(defaultLevels.map((_, idx) => test.level_names[String(idx)] ?? ""));
     setConfirmingDelete(false);
     setEditingSettings(true);
@@ -357,7 +362,7 @@ export default function KarteTeamSkillTestDetailPage() {
   // チャプターの追加・削除・級数変更は、それより後ろの区切り(level_index)を変えるため、
   // カスタム名はいったんリセットする(チャプター名だけの変更はlevel_indexに影響しないため、
   // この関数は呼ばない)。
-  function resetDanLevelNameDrafts(chapters: { name: string; kyuCount: string }[]) {
+  function resetDanLevelNameDrafts(chapters: { name: string; kyuCount: string; url?: string }[]) {
     const newDefaults = skillTestLevelLabels(
       0,
       0,
@@ -372,7 +377,7 @@ export default function KarteTeamSkillTestDetailPage() {
 
   function addChapterDraft() {
     setChapterDrafts((prev) => {
-      const next = [...prev, { name: "", kyuCount: "10" }];
+      const next = [...prev, { name: "", kyuCount: "10", url: "" }];
       resetDanLevelNameDrafts(next);
       return next;
     });
@@ -396,6 +401,10 @@ export default function KarteTeamSkillTestDetailPage() {
       resetDanLevelNameDrafts(next);
       return next;
     });
+  }
+
+  function updateChapterUrl(idx: number, url: string) {
+    setChapterDrafts((prev) => prev.map((row, i) => (i === idx ? { ...row, url } : row)));
   }
 
   async function saveSettings() {
@@ -429,7 +438,11 @@ export default function KarteTeamSkillTestDetailPage() {
         // (これにより、まだ残っていた古い級の範囲もこの保存で消える)。
         kyu_count: 0,
         kyu_label: "級",
-        chapters: chapterDrafts.map((c) => ({ name: c.name.trim(), kyu_count: Number(c.kyuCount) })),
+        chapters: chapterDrafts.map((c) => ({
+          name: c.name.trim(),
+          kyu_count: Number(c.kyuCount),
+          url: c.url.trim() || undefined,
+        })),
         level_names: levelNames,
       })
       .eq("id", test.id)
@@ -497,13 +510,17 @@ export default function KarteTeamSkillTestDetailPage() {
             </div>
           ) : (
             <div className={`${tableWrapperClass} overflow-auto max-h-[65vh]`}>
+              {/* ヘッダー固定用のz-indexは、PageShellのアプリヘッダー(sticky z-10)より
+                  必ず低くする。このテーブルを包む要素はスタッキングコンテキストを作らないため、
+                  ここでz-10以上を指定するとスクロール時にアプリヘッダーより手前に
+                  描画されてしまう(実機でヘッダーと選手行が重なって見えるバグの原因になった)。 */}
               <table className="border-collapse text-[11.5px] w-full">
                 <thead>
                   <tr>
-                    <th className="sticky left-0 top-0 h-11 bg-paper z-30 text-left px-2.5 border-b border-line whitespace-nowrap">
+                    <th className="sticky left-0 top-0 h-11 bg-paper z-[3] text-left px-2.5 border-b border-line whitespace-nowrap">
                       選手
                     </th>
-                    <th className="sticky top-0 h-11 bg-paper z-20 text-left px-2.5 border-b border-line font-bold whitespace-nowrap text-ink-soft">
+                    <th className="sticky top-0 h-11 bg-paper z-[2] text-left px-2.5 border-b border-line font-bold whitespace-nowrap text-ink-soft">
                       現在のランク
                     </th>
                   </tr>
@@ -514,7 +531,7 @@ export default function KarteTeamSkillTestDetailPage() {
                     const pending = pendingRequestFor(p.id);
                     return (
                       <tr key={p.id}>
-                        <td className="sticky left-0 bg-white z-10 px-2.5 py-2 whitespace-nowrap border-b border-line last:border-b-0">
+                        <td className="sticky left-0 bg-white z-[1] px-2.5 py-2 whitespace-nowrap border-b border-line last:border-b-0">
                           <Link href={`/karte/players/${p.id}`} className="font-bold">
                             #{p.number ?? "-"} {playerFullName(p)}
                           </Link>
@@ -523,7 +540,13 @@ export default function KarteTeamSkillTestDetailPage() {
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-[12px]">{current ? current.level_label : "未設定"}</span>
                             {pending ? (
-                              <Pill tone="pending">{pending.target_level_label}へ申請中</Pill>
+                              isStaff ? (
+                                <button type="button" onClick={() => setConfirmingRequest(pending)}>
+                                  <Pill tone="pending">{pending.target_level_label}へ申請中</Pill>
+                                </button>
+                              ) : (
+                                <Pill tone="pending">{pending.target_level_label}へ申請中</Pill>
+                              )
                             ) : (
                               <button
                                 type="button"
@@ -547,6 +570,14 @@ export default function KarteTeamSkillTestDetailPage() {
           {!isStaff && instructors.length === 0 && players.length > 0 && (
             <div className="text-[11px] text-ink-soft mb-2.5">承認者となる指導者・管理者が登録されていないため、申請できません。</div>
           )}
+
+          {/* 検定表(各級の内容・ひとこと)は選手一覧とは別の専用ページで見る・編集する。 */}
+          <Link href={`/karte/team/skill-tests/${test.id}/table`}>
+            <div className={`${cardClass} mb-2.5 flex items-center justify-between cursor-pointer`}>
+              <span className="font-bold text-[12.5px]">検定表を見る</span>
+              <ChevronRightIcon className="w-3.5 h-3.5 text-ink-soft flex-shrink-0" />
+            </div>
+          </Link>
 
           {myRequests.length > 0 && (
             <>
@@ -659,30 +690,38 @@ export default function KarteTeamSkillTestDetailPage() {
                 </div>
                 <div className="flex flex-col gap-2 mb-2">
                   {chapterDrafts.map((c, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
+                    <div key={idx} className="flex flex-col gap-1 pb-2 border-b border-line last:border-b-0 last:pb-0">
+                      <div className="flex items-center gap-2">
+                        <input
+                          className={inputClass("flex-1")}
+                          value={c.name}
+                          onChange={(e) => updateChapterName(idx, e.target.value)}
+                          placeholder="例:スタート編"
+                          maxLength={20}
+                        />
+                        <input
+                          type="number"
+                          min={1}
+                          max={30}
+                          className={inputClass("!w-16 flex-none")}
+                          value={c.kyuCount}
+                          onChange={(e) => updateChapterKyuCount(idx, e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeChapterDraft(idx)}
+                          className="flex-none w-8 h-8 rounded-lg border border-line text-ink-soft font-bold"
+                          aria-label="このチャプターを削除"
+                        >
+                          ×
+                        </button>
+                      </div>
                       <input
-                        className={inputClass("flex-1")}
-                        value={c.name}
-                        onChange={(e) => updateChapterName(idx, e.target.value)}
-                        placeholder="例:スタート編"
-                        maxLength={20}
+                        className={inputClass("w-full")}
+                        value={c.url}
+                        onChange={(e) => updateChapterUrl(idx, e.target.value)}
+                        placeholder="お手本リンク(任意・動画や写真のURL)"
                       />
-                      <input
-                        type="number"
-                        min={1}
-                        max={30}
-                        className={inputClass("!w-16 flex-none")}
-                        value={c.kyuCount}
-                        onChange={(e) => updateChapterKyuCount(idx, e.target.value)}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeChapterDraft(idx)}
-                        className="flex-none w-8 h-8 rounded-lg border border-line text-ink-soft font-bold"
-                        aria-label="このチャプターを削除"
-                      >
-                        ×
-                      </button>
                     </div>
                   ))}
                 </div>
@@ -731,6 +770,42 @@ export default function KarteTeamSkillTestDetailPage() {
               </>
             );
           })()}
+      </Modal>
+
+      <Modal open={!!confirmingRequest} onClose={() => setConfirmingRequest(null)} title="ランクを承認">
+        {confirmingRequest && (
+          <>
+            <div className="text-[12.5px] font-bold mb-1">
+              {playerName(confirmingRequest.player_id)} ・ {confirmingRequest.target_level_label}
+            </div>
+            <div className="text-[11px] text-ink-soft mb-4">申請者: {memberName(confirmingRequest.requested_by)}</div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={decidingId === confirmingRequest.id}
+                onClick={() => {
+                  setRejectingRequest(confirmingRequest);
+                  setRejectReason("");
+                  setConfirmingRequest(null);
+                }}
+                className="flex-1 py-2.5 rounded-lg font-bold text-[13px] border border-line text-ink-soft disabled:opacity-50"
+              >
+                却下
+              </button>
+              <button
+                type="button"
+                disabled={decidingId === confirmingRequest.id}
+                onClick={async () => {
+                  await handleApprove(confirmingRequest);
+                  setConfirmingRequest(null);
+                }}
+                className="flex-1 py-2.5 rounded-lg font-bold text-[13px] border border-orange text-orange-text disabled:opacity-50"
+              >
+                {decidingId === confirmingRequest.id ? "送信中…" : "承認する"}
+              </button>
+            </div>
+          </>
+        )}
       </Modal>
 
       <Modal open={!!rejectingRequest} onClose={() => setRejectingRequest(null)} title="申請を却下">

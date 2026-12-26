@@ -29,7 +29,9 @@ export function NewScheduleModal({
 }: {
   open: boolean;
   onClose: () => void;
-  onCreated: () => void;
+  // 登録・更新した予定の日付(複数登録時は全件)。呼び出し側が、保存後にどの月へ
+  // 戻るか(カレンダー表示の初期表示月)を決めるのに使う。
+  onCreated: (dates: string[]) => void;
   onDeleted?: () => void;
   editSchedule?: Schedule;
   copySource?: Schedule;
@@ -61,6 +63,7 @@ export function NewScheduleModal({
   const [endMin, setEndMin] = useState("");
   const [place, setPlace] = useState("");
   const [toban, setToban] = useState("");
+  const [memo, setMemo] = useState("");
   const [targetGradeMin, setTargetGradeMin] = useState("");
   const [fiscalYearOverride, setFiscalYearOverride] = useState("");
   const [saving, setSaving] = useState(false);
@@ -85,6 +88,7 @@ export function NewScheduleModal({
     endMin,
     place,
     toban,
+    memo,
     targetGradeMin,
     fiscalYearOverride,
   });
@@ -107,6 +111,7 @@ export function NewScheduleModal({
     setEndMin("");
     setPlace("");
     setToban("");
+    setMemo("");
     setTargetGradeMin("");
     setFiscalYearOverride("");
   }
@@ -139,6 +144,7 @@ export function NewScheduleModal({
         endMin: em ?? "",
         place: source.place ?? "",
         toban: editSchedule ? (source.toban ?? "") : "",
+        memo: editSchedule ? (source.memo ?? "") : "",
         targetGradeMin: source.target_grade_min ?? "",
         fiscalYearOverride:
           editSchedule && source.fiscal_year_override != null ? String(source.fiscal_year_override) : "",
@@ -159,6 +165,7 @@ export function NewScheduleModal({
       setEndMin(fields.endMin);
       setPlace(fields.place);
       setToban(fields.toban);
+      setMemo(fields.memo);
       setTargetGradeMin(fields.targetGradeMin);
       setFiscalYearOverride(fields.fiscalYearOverride);
     } else {
@@ -182,6 +189,7 @@ export function NewScheduleModal({
         endMin: "",
         place: "",
         toban: "",
+        memo: "",
         targetGradeMin: "",
         fiscalYearOverride: "",
       };
@@ -211,6 +219,7 @@ export function NewScheduleModal({
       is_all_day: isAllDay,
       place: place.trim() || null,
       toban: type === "practice" ? toban.trim() || null : null,
+      memo: memo.trim() || null,
       target_grade_min: attendanceOn ? targetGradeMin || null : null,
       game_category: type === "game" ? gameCategory : null,
       venue_type: type === "game" ? venueType : null,
@@ -234,7 +243,7 @@ export function NewScheduleModal({
       return;
     }
     if (!isEdit) reset();
-    onCreated();
+    onCreated(editSchedule ? [dates[0]] : dates);
   }
 
   async function handleDelete() {
@@ -528,6 +537,18 @@ export function NewScheduleModal({
           />
         </div>
       )}
+
+      <div className="mt-3">
+        <FieldLabel htmlFor="schedule-memo">メモ</FieldLabel>
+        <textarea
+          id="schedule-memo"
+          rows={3}
+          className={inputClass()}
+          value={memo}
+          onChange={(e) => setMemo(e.target.value)}
+          placeholder="例:持ち物や注意事項など"
+        />
+      </div>
 
       <SubmitButton onClick={handleSubmit} disabled={saving || deleting}>
         {saving
