@@ -412,3 +412,38 @@ textarea {
     max-width: 100%;
   }
 }
+
+/*
+  ページを開くあいだ、画面の上に流す細い線(components/NavProgress.tsx)。
+  青いヘッダーの上でも白い画面の上でも見えるよう、紺の地に白を流す。
+  ホーム画面から開いたときに時計や切り欠きに隠れないよう、Safe Areaの下に出す。
+*/
+.nav-progress {
+  position: fixed;
+  top: env(safe-area-inset-top);
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 1000;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--brand-navy);
+}
+.nav-progress::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  background: #ffffff;
+  animation: nav-progress 1s ease-in-out infinite;
+}
+@keyframes nav-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}

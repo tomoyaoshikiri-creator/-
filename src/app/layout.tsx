@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant, Noto_Sans_JP, Roboto_Mono } from "next/font/google";
 import Script from "next/script";
+import { Suspense } from "react";
+import { NavProgress } from "@/components/NavProgress";
 import { TapFeedback } from "@/components/TapFeedback";
 import "./globals.css";
 
@@ -180,6 +182,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </Script>
         )}
         <TapFeedback />
+        <Suspense fallback={null}>
+          <NavProgress />
+        </Suspense>
         {children}
       </body>
     </html>
