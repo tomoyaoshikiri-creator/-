@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { BackIcon, MenuIcon, SearchIcon } from "@/components/icons";
 import { useSession } from "@/lib/session-context";
 import { CurrentUserBadge } from "@/components/CurrentUserBadge";
 import { NavDrawer } from "@/components/NavDrawer";
 import { GuardedLink } from "@/components/GuardedLink";
+import { NavProgress } from "@/components/NavProgress";
 
 export function AppHeader({
   title,
@@ -35,7 +36,7 @@ export function AppHeader({
   const [menuOpen, setMenuOpen] = useState(false);
   return (
     <div
-      className="px-4.5 pb-3.5"
+      className="relative px-4.5 pb-3.5"
       style={{
         background: "var(--header-gradient)",
         // Safe Area(ステータスバー領域)もヘッダー背景の一部として扱い、実コンテンツは
@@ -132,6 +133,10 @@ export function AppHeader({
           />
         </div>
       )}
+      {/* ページを開くあいだ、ヘッダーのすぐ下に流す線 */}
+      <Suspense fallback={null}>
+        <NavProgress underHeader />
+      </Suspense>
       <NavDrawer open={menuOpen} onClose={() => setMenuOpen(false)} />
     </div>
   );
